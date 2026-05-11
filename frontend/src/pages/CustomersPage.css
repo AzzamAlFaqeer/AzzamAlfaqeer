@@ -1,0 +1,41 @@
+.customers-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.customer-view {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.view-section h4 {
+  margin: 0 0 16px;
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--text);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.view-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.view-table th {
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-weight: 800;
+  padding: 12px 14px;
+  text-align: start;
+  font-size: 0.85rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.view-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line-soft);
+}
+

@@ -1,0 +1,183 @@
+.data-table-wrapper {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  transition: box-shadow var(--duration) var(--ease-out);
+}
+
+.data-table-wrapper:hover {
+  box-shadow: var(--shadow);
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.data-table th {
+  background: var(--surface-alt);
+  color: var(--text-secondary);
+  font-weight: 700;
+  font-size: var(--text-sm);
+  border-bottom: 2px solid var(--line-soft);
+  padding: var(--space-4) var(--space-5);
+  text-align: start;
+  white-space: nowrap;
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.data-table th.sortable {
+  cursor: pointer;
+  user-select: none;
+  transition: color var(--duration-fast) var(--ease-out),
+              background var(--duration-fast) var(--ease-out);
+}
+
+.data-table th.sortable:hover {
+  color: var(--primary);
+  background: color-mix(in srgb, var(--primary) 4%, transparent);
+}
+
+.data-table th.sortable i {
+  margin-inline-start: 6px;
+  font-size: 0.7rem;
+  opacity: 0.6;
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.data-table th.sortable:hover i {
+  opacity: 1;
+}
+
+.data-table td {
+  padding: var(--space-4) var(--space-5);
+  border-bottom: 1px solid var(--line-soft);
+  vertical-align: middle;
+  font-size: var(--text-sm);
+  transition: background var(--duration-fast) var(--ease-out);
+}
+
+.data-table tbody tr {
+  transition: background var(--duration-fast) var(--ease-out),
+              transform var(--duration-fast) var(--ease-out);
+}
+
+.data-table tbody tr:hover {
+  background: color-mix(in srgb, var(--primary) 3%, transparent);
+}
+
+.data-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.data-table tbody tr.clickable {
+  cursor: pointer;
+}
+
+.data-table tbody tr.clickable:hover {
+  background: color-mix(in srgb, var(--primary) 5%, transparent);
+}
+
+.actions-col {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.actions-cell {
+  padding: var(--space-3) var(--space-5) !important;
+}
+
+.actions-group {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.table-loading,
+.table-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-12) var(--space-6);
+  color: var(--muted);
+  gap: var(--space-4);
+}
+
+.table-loading i {
+  font-size: 2.5rem;
+  color: var(--primary);
+  animation: pulse 1.5s ease-in-out infinite;
+}
+
+.table-loading span {
+  font-weight: 600;
+  font-size: var(--text-lg);
+}
+
+.table-empty i {
+  font-size: 3rem;
+  opacity: 0.3;
+}
+
+.table-empty p {
+  margin: 0;
+  font-weight: 600;
+  font-size: var(--text-lg);
+}
+
+/* === Button Styles === */
+.btn-sm {
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  border-radius: var(--radius-sm);
+  font-weight: 600;
+  font-family: var(--font-sans);
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all var(--duration) var(--ease-out);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sm:active {
+  transform: scale(0.95);
+}
+
+/* === Low Stock Highlight === */
+.low-stock {
+  color: var(--danger);
+  font-weight: 700;
+  background: var(--danger-bg);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-xs);
+}
+
+/* === Text Utilities === */
+.text-muted { color: var(--muted) !important; }
+.fw-bold { font-weight: 700 !important; }
+
+/* === Responsive === */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-sm:hover {
+    transform: none;
+  }
+  .data-table th.sortable:hover {
+    background: none;
+  }
+}
+

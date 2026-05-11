@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="ledger_report"
+              pageWidth="595"
+              pageHeight="842"
+              columnWidth="515"
+              leftMargin="40"
+              rightMargin="40"
+              topMargin="30"
+              bottomMargin="30"
+              uuid="f2c009eb-7d2d-4a5a-8d26-66522f7ad111">
+    <parameter name="P_TENANT_ID" class="java.lang.Integer"/>
+    <parameter name="P_ACCOUNT_ID" class="java.lang.Integer"/>
+    <parameter name="P_DATE_FROM" class="java.lang.String"/>
+    <parameter name="P_DATE_TO" class="java.lang.String"/>
+    <parameter name="P_PRINTED_BY" class="java.lang.String"/>
+    <queryString>
+        <![CDATA[
+        SELECT
+            a.account_code,
+            a.account_name,
+            je.entry_date,
+            je.reference_type,
+            COALESCE(je.description, '') AS entry_description,
+            jel.debit,
+            jel.credit
+        FROM journal_entry_lines jel
+        JOIN journal_entries je ON je.id = jel.journal_entry_id
+        JOIN accounts a ON a.id = jel.account_id
+        WHERE jel.tenant_id = $P{P_TENANT_ID}
+          AND je.tenant_id = $P{P_TENANT_ID}
+          AND ($P{P_ACCOUNT_ID} = 0 OR jel.account_id = $P{P_ACCOUNT_ID})
+          AND (COALESCE($P{P_DATE_FROM}, '') = '' OR DATE(je.entry_date) >= CAST($P{P_DATE_FROM} AS DATE))
+          AND (COALESCE($P{P_DATE_TO}, '') = '' OR DATE(je.entry_date) <= CAST($P{P_DATE_TO} AS DATE))
+        ORDER BY a.account_code, je.entry_date, je.id
+        ]]>
+    </queryString>
+    <field name="account_code" class="java.lang.String"/>
+    <field name="account_name" class="java.lang.String"/>
+    <field name="entry_date" class="java.sql.Timestamp"/>
+    <field name="reference_type" class="java.lang.String"/>
+    <field name="entry_description" class="java.lang.String"/>
+    <field name="debit" class="java.math.BigDecimal"/>
+    <field name="credit" class="java.math.BigDecimal"/>
+    <variable name="V_TOTAL_DEBIT" class="java.math.BigDecimal" calculation="Sum"><variableExpression><![CDATA[$F{debit}]]></variableExpression></variable>
+    <variable name="V_TOTAL_CREDIT" class="java.math.BigDecimal" calculation="Sum"><variableExpression><![CDATA[$F{credit}]]></variableExpression></variable>
+    <group name="G_ACCOUNT">
+        <groupExpression><![CDATA[$F{account_code} + " - " + $F{account_name}]]></groupExpression>
+        <groupHeader>
+            <band height="24">
+                <textField>
+                    <reportElement x="0" y="4" width="515" height="18" uuid="4748f1ce-33d3-4044-b857-3fd7875d1fcf"/>
+                    <textElement textAlignment="Right"><font fontName="Arial" size="10" isBold="true"/></textElement>
+                    <textFieldExpression><![CDATA["الحساب: " + $F{account_code} + " - " + $F{account_name}]]></textFieldExpression>
+                </textField>
+            </band>
+        </groupHeader>
+    </group>
+    <columnHeader>
+        <band height="22">
+            <staticText><reportElement x="425" y="3" width="90" height="16" uuid="a4f46312-72b3-4b17-bb33-e44875fd6f82"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[التاريخ]]></text></staticText>
+            <staticText><reportElement x="285" y="3" width="135" height="16" uuid="2b6c5f78-a7bb-4bd0-93db-1c7847489434"/><textElement textAlignment="Right"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[المرجع]]></text></staticText>
+            <staticText><reportElement x="110" y="3" width="170" height="16" uuid="153f0e12-c8bd-4f73-8186-0d5ff93f0d89"/><textElement textAlignment="Right"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[البيان]]></text></staticText>
+            <staticText><reportElement x="55" y="3" width="50" height="16" uuid="20f99948-9b42-46fe-8ad9-6d85ec410a38"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[مدين]]></text></staticText>
+            <staticText><reportElement x="0" y="3" width="50" height="16" uuid="d325bd85-79df-4fd9-b5ef-291f06f75792"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[دائن]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="18">
+            <textField pattern="yyyy-MM-dd"><reportElement x="425" y="1" width="90" height="15" uuid="90e3220e-6506-443a-ac17-c7ecf4ce019e"/><textElement textAlignment="Center"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{entry_date}]]></textFieldExpression></textField>
+            <textField><reportElement x="285" y="1" width="135" height="15" uuid="93ca8226-d5fc-4cb8-9358-7f80f10b0ca0"/><textElement textAlignment="Right"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{reference_type}]]></textFieldExpression></textField>
+            <textField><reportElement x="110" y="1" width="170" height="15" uuid="3e2f6ac6-8a1f-477f-948d-f0d9fb06da80"/><textElement textAlignment="Right"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{entry_description}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement x="55" y="1" width="50" height="15" uuid="4ec31284-c3d2-4baf-b4e9-f1df31be4df1"/><textElement textAlignment="Center"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{debit}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement x="0" y="1" width="50" height="15" uuid="152cef2e-3140-49f3-bdda-4a13f44479f4"/><textElement textAlignment="Center"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{credit}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+    <summary>
+        <band height="30">
+            <staticText><reportElement x="285" y="8" width="170" height="16" uuid="8cbf95a2-897e-48f5-811f-96bc4b226496"/><textElement textAlignment="Right"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[الإجماليات]]></text></staticText>
+            <textField pattern="#,##0.00"><reportElement x="55" y="8" width="50" height="16" uuid="f2f68ca5-05d5-40c6-9f39-a1ea99de44bd"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{V_TOTAL_DEBIT}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement x="0" y="8" width="50" height="16" uuid="014c4cb2-532c-4e8f-8860-78b6edf3afbd"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{V_TOTAL_CREDIT}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+</jasperReport>
+

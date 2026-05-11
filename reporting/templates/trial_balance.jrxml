@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="trial_balance_report"
+              pageWidth="595"
+              pageHeight="842"
+              columnWidth="515"
+              leftMargin="40"
+              rightMargin="40"
+              topMargin="30"
+              bottomMargin="30"
+              uuid="d97887a5-60ac-4df5-8d35-435b6fba8201">
+    <parameter name="P_TENANT_ID" class="java.lang.Integer"/>
+    <parameter name="P_DATE_FROM" class="java.lang.String"/>
+    <parameter name="P_DATE_TO" class="java.lang.String"/>
+    <queryString>
+        <![CDATA[
+        SELECT
+            a.account_code,
+            a.account_name,
+            COALESCE(SUM(CASE WHEN DATE(je.entry_date) < CAST($P{P_DATE_FROM} AS DATE) THEN jel.debit - jel.credit ELSE 0 END), 0) AS opening_balance,
+            COALESCE(SUM(CASE WHEN DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE) THEN jel.debit ELSE 0 END), 0) AS period_debit,
+            COALESCE(SUM(CASE WHEN DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE) THEN jel.credit ELSE 0 END), 0) AS period_credit
+        FROM accounts a
+        LEFT JOIN journal_entry_lines jel ON jel.account_id = a.id AND jel.tenant_id = $P{P_TENANT_ID}
+        LEFT JOIN journal_entries je ON je.id = jel.journal_entry_id AND je.tenant_id = $P{P_TENANT_ID}
+        WHERE a.tenant_id = $P{P_TENANT_ID}
+        GROUP BY a.account_code, a.account_name
+        ORDER BY a.account_code
+        ]]>
+    </queryString>
+    <field name="account_code" class="java.lang.String"/>
+    <field name="account_name" class="java.lang.String"/>
+    <field name="opening_balance" class="java.math.BigDecimal"/>
+    <field name="period_debit" class="java.math.BigDecimal"/>
+    <field name="period_credit" class="java.math.BigDecimal"/>
+    <variable name="V_DEBIT_SUM" class="java.math.BigDecimal" calculation="Sum"><variableExpression><![CDATA[$F{period_debit}]]></variableExpression></variable>
+    <variable name="V_CREDIT_SUM" class="java.math.BigDecimal" calculation="Sum"><variableExpression><![CDATA[$F{period_credit}]]></variableExpression></variable>
+    <title>
+        <band height="36">
+            <staticText><reportElement x="0" y="10" width="515" height="20" uuid="95ad8205-3909-493f-9047-526745971c6b"/><textElement textAlignment="Center"><font fontName="Arial" size="14" isBold="true"/></textElement><text><![CDATA[ميزان المراجعة]]></text></staticText>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="22">
+            <staticText><reportElement x="450" y="3" width="65" height="16" uuid="f9d77d9e-e4cd-4fd8-8fcf-f405ffda5a0e"/><textElement textAlignment="Center"><font fontName="Arial" size="8" isBold="true"/></textElement><text><![CDATA[رمز]]></text></staticText>
+            <staticText><reportElement x="285" y="3" width="160" height="16" uuid="1768f6a7-844c-48f4-a6cb-6e6446f86070"/><textElement textAlignment="Right"><font fontName="Arial" size="8" isBold="true"/></textElement><text><![CDATA[الحساب]]></text></staticText>
+            <staticText><reportElement x="190" y="3" width="90" height="16" uuid="0f2ed89f-664f-4334-96a2-5785e2e5232b"/><textElement textAlignment="Center"><font fontName="Arial" size="8" isBold="true"/></textElement><text><![CDATA[رصيد افتتاحي]]></text></staticText>
+            <staticText><reportElement x="95" y="3" width="90" height="16" uuid="6a41f15b-ea4d-4f64-b4f1-4ba391746f34"/><textElement textAlignment="Center"><font fontName="Arial" size="8" isBold="true"/></textElement><text><![CDATA[مدين]]></text></staticText>
+            <staticText><reportElement x="0" y="3" width="90" height="16" uuid="7a3215f2-8cf9-4c48-aa94-e30e54cb6676"/><textElement textAlignment="Center"><font fontName="Arial" size="8" isBold="true"/></textElement><text><![CDATA[دائن]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="18">
+            <textField><reportElement x="450" y="1" width="65" height="15" uuid="d5b4fd70-3f2a-4f8e-bf44-707e6cb8553b"/><textElement textAlignment="Center"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{account_code}]]></textFieldExpression></textField>
+            <textField><reportElement x="285" y="1" width="160" height="15" uuid="090ff5d7-98da-4bbd-ae42-6f962ddb812a"/><textElement textAlignment="Right"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{account_name}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement x="190" y="1" width="90" height="15" uuid="69ec7bcd-d837-44d0-b8a3-d95e558e53ab"/><textElement textAlignment="Center"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{opening_balance}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement x="95" y="1" width="90" height="15" uuid="7cd6905f-37e5-416d-b17e-97836a53dcdf"/><textElement textAlignment="Center"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{period_debit}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement x="0" y="1" width="90" height="15" uuid="2735af89-ed4d-435e-af2f-f5f711d0ea0d"/><textElement textAlignment="Center"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA[$F{period_credit}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+    <summary>
+        <band height="26">
+            <staticText><reportElement x="285" y="6" width="160" height="16" uuid="f7895a40-e3d3-4d18-9b58-e780ca0d013d"/><textElement textAlignment="Right"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[الإجمالي]]></text></staticText>
+            <textField pattern="#,##0.00"><reportElement x="95" y="6" width="90" height="16" uuid="df7359a6-0d36-4975-a36e-c96a8053a795"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{V_DEBIT_SUM}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement x="0" y="6" width="90" height="16" uuid="2ad5daa2-2d87-4e93-8f8f-61578266cfb8"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$V{V_CREDIT_SUM}]]></textFieldExpression></textField>
+        </band>
+    </summary>
+</jasperReport>
+

@@ -1,0 +1,454 @@
+{
+  "meta": {
+    "tag": "LIFE_20260427_002908",
+    "tenant_name": "ظ…ط¤ط³ط³ط© ط§ط®طھط¨ط§ط± LIFE_20260427_002908",
+    "tenant_admin_username": "admin_life_20260427_002908",
+    "tenant_admin_password": "Admin#12345",
+    "fiscal_year": 2026,
+    "base_url": "http://127.0.0.1:8090/car_detailing_system",
+    "created_at": "2026-04-27T00:29:58.130901",
+    "selenium_failures": [
+      {
+        "step": "Set Institution Info",
+        "details": "ElementClickInterceptedException: Message: element click intercepted: Element is not clickable at point (208, 1101)\n  (Session info: MicrosoftEdge=147.0.3912.86); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#elementclickinterceptedexception\nStacktrace:\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf755+de55]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf7b4+deb4]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c46544fa+392bfa]\n\tmsedgedriver!(No symbol) [0x7ff7c404971d]\n\tmsedgedriver!(No symbol) [0x7ff7c4047bef]\n\tmsedgedriver!(No symbol) [0x7ff7c40459f6]\n\tmsedgedriver!(No symbol) [0x7ff7c4044e2d]\n\tmsedgedriver!(No symbol) [0x7ff7c403aa1d]\n\tmsedgedriver!(No symbol) [0x7ff7c406431a]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c403a36d]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c407f682]\n\tmsedgedriver!(No symbol) [0x7ff7c4039cac]\n\tmsedgedriver!(No symbol) [0x7ff7c4038f06]\n\tmsedgedriver!(No symbol) [0x7ff7c4039ad3]\n\tmsedgedriver!(No symbol) [0x7ff7c4107569]\n\tmsedgedriver!(No symbol) [0x7ff7c4103d33]\n\tmsedgedriver!(No symbol) [0x7ff7c4112f7c]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42ebd28+2a428]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42f4b36+33236]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6d44+15444]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6e89+15589]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42c3d83+2483]\n\tKERNEL32!BaseThreadInitThunk [0x7ffd77d77374+14]\n\tntdll!RtlUserThreadStart [0x7ffd7935cc91+21]\n | screenshot=storage\\selenium\\LIFE_20260427_002908_Set_Institution_Info.png"
+      },
+      {
+        "step": "Create Supplier",
+        "details": "ElementClickInterceptedException: Message: element click intercepted: Element is not clickable at point (1158, 1116)\n  (Session info: MicrosoftEdge=147.0.3912.86); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#elementclickinterceptedexception\nStacktrace:\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf755+de55]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf7b4+deb4]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c46544fa+392bfa]\n\tmsedgedriver!(No symbol) [0x7ff7c404971d]\n\tmsedgedriver!(No symbol) [0x7ff7c4047bef]\n\tmsedgedriver!(No symbol) [0x7ff7c40459f6]\n\tmsedgedriver!(No symbol) [0x7ff7c4044e2d]\n\tmsedgedriver!(No symbol) [0x7ff7c403aa1d]\n\tmsedgedriver!(No symbol) [0x7ff7c406431a]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c403a36d]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c407f682]\n\tmsedgedriver!(No symbol) [0x7ff7c4039cac]\n\tmsedgedriver!(No symbol) [0x7ff7c4038f06]\n\tmsedgedriver!(No symbol) [0x7ff7c4039ad3]\n\tmsedgedriver!(No symbol) [0x7ff7c4107569]\n\tmsedgedriver!(No symbol) [0x7ff7c4103d33]\n\tmsedgedriver!(No symbol) [0x7ff7c4112f7c]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42ebd28+2a428]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42f4b36+33236]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6d44+15444]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6e89+15589]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42c3d83+2483]\n\tKERNEL32!BaseThreadInitThunk [0x7ffd77d77374+14]\n\tntdll!RtlUserThreadStart [0x7ffd7935cc91+21]\n | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Supplier.png"
+      },
+      {
+        "step": "Create Product",
+        "details": "ElementClickInterceptedException: Message: element click intercepted: Element is not clickable at point (1157, 1190)\n  (Session info: MicrosoftEdge=147.0.3912.86); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#elementclickinterceptedexception\nStacktrace:\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf755+de55]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf7b4+deb4]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c46544fa+392bfa]\n\tmsedgedriver!(No symbol) [0x7ff7c404971d]\n\tmsedgedriver!(No symbol) [0x7ff7c4047bef]\n\tmsedgedriver!(No symbol) [0x7ff7c40459f6]\n\tmsedgedriver!(No symbol) [0x7ff7c4044e2d]\n\tmsedgedriver!(No symbol) [0x7ff7c403aa1d]\n\tmsedgedriver!(No symbol) [0x7ff7c406431a]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c403a36d]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c407f682]\n\tmsedgedriver!(No symbol) [0x7ff7c4039cac]\n\tmsedgedriver!(No symbol) [0x7ff7c4038f06]\n\tmsedgedriver!(No symbol) [0x7ff7c4039ad3]\n\tmsedgedriver!(No symbol) [0x7ff7c4107569]\n\tmsedgedriver!(No symbol) [0x7ff7c4103d33]\n\tmsedgedriver!(No symbol) [0x7ff7c4112f7c]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42ebd28+2a428]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42f4b36+33236]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6d44+15444]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6e89+15589]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42c3d83+2483]\n\tKERNEL32!BaseThreadInitThunk [0x7ffd77d77374+14]\n\tntdll!RtlUserThreadStart [0x7ffd7935cc91+21]\n | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Product.png"
+      },
+      {
+        "step": "Create Cash Purchase",
+        "details": "StopIteration:  | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Cash_Purchase.png"
+      },
+      {
+        "step": "Create Network Purchase",
+        "details": "StopIteration:  | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Network_Purchase.png"
+      },
+      {
+        "step": "Create Credit Purchase",
+        "details": "StopIteration:  | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Credit_Purchase.png"
+      }
+    ],
+    "steps": [
+      {
+        "status": "PASS",
+        "step": "Super Admin Login",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Tenant",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Super Admin Logout",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Tenant Admin Login",
+        "details": "ok"
+      },
+      {
+        "status": "FAIL",
+        "step": "Set Institution Info",
+        "details": "ElementClickInterceptedException: Message: element click intercepted: Element is not clickable at point (208, 1101)\n  (Session info: MicrosoftEdge=147.0.3912.86); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#elementclickinterceptedexception\nStacktrace:\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf755+de55]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf7b4+deb4]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c46544fa+392bfa]\n\tmsedgedriver!(No symbol) [0x7ff7c404971d]\n\tmsedgedriver!(No symbol) [0x7ff7c4047bef]\n\tmsedgedriver!(No symbol) [0x7ff7c40459f6]\n\tmsedgedriver!(No symbol) [0x7ff7c4044e2d]\n\tmsedgedriver!(No symbol) [0x7ff7c403aa1d]\n\tmsedgedriver!(No symbol) [0x7ff7c406431a]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c403a36d]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c407f682]\n\tmsedgedriver!(No symbol) [0x7ff7c4039cac]\n\tmsedgedriver!(No symbol) [0x7ff7c4038f06]\n\tmsedgedriver!(No symbol) [0x7ff7c4039ad3]\n\tmsedgedriver!(No symbol) [0x7ff7c4107569]\n\tmsedgedriver!(No symbol) [0x7ff7c4103d33]\n\tmsedgedriver!(No symbol) [0x7ff7c4112f7c]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42ebd28+2a428]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42f4b36+33236]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6d44+15444]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6e89+15589]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42c3d83+2483]\n\tKERNEL32!BaseThreadInitThunk [0x7ffd77d77374+14]\n\tntdll!RtlUserThreadStart [0x7ffd7935cc91+21]\n | screenshot=storage\\selenium\\LIFE_20260427_002908_Set_Institution_Info.png"
+      },
+      {
+        "status": "PASS",
+        "step": "Set Financial Periods",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Customer",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Department",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Employee",
+        "details": "ok"
+      },
+      {
+        "status": "FAIL",
+        "step": "Create Supplier",
+        "details": "ElementClickInterceptedException: Message: element click intercepted: Element is not clickable at point (1158, 1116)\n  (Session info: MicrosoftEdge=147.0.3912.86); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#elementclickinterceptedexception\nStacktrace:\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf755+de55]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf7b4+deb4]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c46544fa+392bfa]\n\tmsedgedriver!(No symbol) [0x7ff7c404971d]\n\tmsedgedriver!(No symbol) [0x7ff7c4047bef]\n\tmsedgedriver!(No symbol) [0x7ff7c40459f6]\n\tmsedgedriver!(No symbol) [0x7ff7c4044e2d]\n\tmsedgedriver!(No symbol) [0x7ff7c403aa1d]\n\tmsedgedriver!(No symbol) [0x7ff7c406431a]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c403a36d]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c407f682]\n\tmsedgedriver!(No symbol) [0x7ff7c4039cac]\n\tmsedgedriver!(No symbol) [0x7ff7c4038f06]\n\tmsedgedriver!(No symbol) [0x7ff7c4039ad3]\n\tmsedgedriver!(No symbol) [0x7ff7c4107569]\n\tmsedgedriver!(No symbol) [0x7ff7c4103d33]\n\tmsedgedriver!(No symbol) [0x7ff7c4112f7c]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42ebd28+2a428]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42f4b36+33236]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6d44+15444]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6e89+15589]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42c3d83+2483]\n\tKERNEL32!BaseThreadInitThunk [0x7ffd77d77374+14]\n\tntdll!RtlUserThreadStart [0x7ffd7935cc91+21]\n | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Supplier.png"
+      },
+      {
+        "status": "FAIL",
+        "step": "Create Product",
+        "details": "ElementClickInterceptedException: Message: element click intercepted: Element is not clickable at point (1157, 1190)\n  (Session info: MicrosoftEdge=147.0.3912.86); For documentation on this error, please visit: https://www.selenium.dev/documentation/webdriver/troubleshooting/errors#elementclickinterceptedexception\nStacktrace:\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf755+de55]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42cf7b4+deb4]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c46544fa+392bfa]\n\tmsedgedriver!(No symbol) [0x7ff7c404971d]\n\tmsedgedriver!(No symbol) [0x7ff7c4047bef]\n\tmsedgedriver!(No symbol) [0x7ff7c40459f6]\n\tmsedgedriver!(No symbol) [0x7ff7c4044e2d]\n\tmsedgedriver!(No symbol) [0x7ff7c403aa1d]\n\tmsedgedriver!(No symbol) [0x7ff7c406431a]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c403a36d]\n\tmsedgedriver!(No symbol) [0x7ff7c403a467]\n\tmsedgedriver!(No symbol) [0x7ff7c407f682]\n\tmsedgedriver!(No symbol) [0x7ff7c4039cac]\n\tmsedgedriver!(No symbol) [0x7ff7c4038f06]\n\tmsedgedriver!(No symbol) [0x7ff7c4039ad3]\n\tmsedgedriver!(No symbol) [0x7ff7c4107569]\n\tmsedgedriver!(No symbol) [0x7ff7c4103d33]\n\tmsedgedriver!(No symbol) [0x7ff7c4112f7c]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42ebd28+2a428]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42f4b36+33236]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6d44+15444]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42d6e89+15589]\n\tmsedgedriver!GetHandleVerifier [0x7ff7c42c3d83+2483]\n\tKERNEL32!BaseThreadInitThunk [0x7ffd77d77374+14]\n\tntdll!RtlUserThreadStart [0x7ffd7935cc91+21]\n | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Product.png"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Service",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Additional User",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Cash Sales Invoice",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Network Sales Invoice",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Create Credit Sales Invoice",
+        "details": "ok"
+      },
+      {
+        "status": "FAIL",
+        "step": "Create Cash Purchase",
+        "details": "StopIteration:  | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Cash_Purchase.png"
+      },
+      {
+        "status": "FAIL",
+        "step": "Create Network Purchase",
+        "details": "StopIteration:  | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Network_Purchase.png"
+      },
+      {
+        "status": "FAIL",
+        "step": "Create Credit Purchase",
+        "details": "StopIteration:  | screenshot=storage\\selenium\\LIFE_20260427_002908_Create_Credit_Purchase.png"
+      },
+      {
+        "status": "PASS",
+        "step": "Tenant Admin Logout",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Super Admin Login For Closing",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Run Annual Closing",
+        "details": "ok"
+      },
+      {
+        "status": "PASS",
+        "step": "Super Admin Logout Final",
+        "details": "ok"
+      }
+    ]
+  },
+  "passed": false,
+  "summary": {
+    "total": 23,
+    "passed": 15,
+    "failed": 8
+  },
+  "checks": [
+    {
+      "name": "Tenant created",
+      "passed": true,
+      "expected": "tenant exists",
+      "actual": {
+        "id": 10,
+        "name": "ظ…ط¤ط³ط³ط© ط§ط®طھط¨ط§ط± LIFE_20260427_002908",
+        "status": "active"
+      },
+      "details": "ظ…ط¤ط³ط³ط© ط§ط®طھط¨ط§ط± LIFE_20260427_002908"
+    },
+    {
+      "name": "Institution settings saved",
+      "passed": true,
+      "expected": "non-empty settings",
+      "actual": {
+        "shop_name_ar": "ظ…ط¤ط³ط³ط© ط§ط®طھط¨ط§ط± LIFE_20260427_002908",
+        "shop_name_en": "ظ…ط¤ط³ط³ط© ط§ط®طھط¨ط§ط± LIFE_20260427_002908",
+        "accounting_period_type": "monthly",
+        "fiscal_year_start_month": 1
+      },
+      "details": ""
+    },
+    {
+      "name": "customers created",
+      "passed": true,
+      "expected": ">=1",
+      "actual": 1,
+      "details": ""
+    },
+    {
+      "name": "departments created",
+      "passed": true,
+      "expected": ">=1",
+      "actual": 1,
+      "details": ""
+    },
+    {
+      "name": "employees created",
+      "passed": true,
+      "expected": ">=1",
+      "actual": 1,
+      "details": ""
+    },
+    {
+      "name": "suppliers created",
+      "passed": false,
+      "expected": ">=1",
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "products created",
+      "passed": false,
+      "expected": ">=1",
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "services created",
+      "passed": true,
+      "expected": ">=1",
+      "actual": 1,
+      "details": ""
+    },
+    {
+      "name": "Additional users created",
+      "passed": false,
+      "expected": ">=1",
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "Sales invoices created",
+      "passed": true,
+      "expected": 3,
+      "actual": 3,
+      "details": ""
+    },
+    {
+      "name": "Invoice balances consistent",
+      "passed": true,
+      "expected": "remaining = total - paid",
+      "actual": [
+        {
+          "id": 1058,
+          "invoice_number": "INV-202604-0001",
+          "total_amount": "100.00",
+          "cash_paid": "100.00",
+          "network_paid": "0.00",
+          "remaining_credit": "0.00",
+          "status": "paid",
+          "notes": "LIFE_20260427_002908 INV-CASH"
+        },
+        {
+          "id": 1059,
+          "invoice_number": "INV-202604-0002",
+          "total_amount": "120.00",
+          "cash_paid": "0.00",
+          "network_paid": "120.00",
+          "remaining_credit": "0.00",
+          "status": "paid",
+          "notes": "LIFE_20260427_002908 INV-NETWORK"
+        },
+        {
+          "id": 1060,
+          "invoice_number": "INV-202604-0003",
+          "total_amount": "200.00",
+          "cash_paid": "0.00",
+          "network_paid": "0.00",
+          "remaining_credit": "200.00",
+          "status": "unpaid",
+          "notes": "LIFE_20260427_002908 INV-CREDIT"
+        }
+      ],
+      "details": ""
+    },
+    {
+      "name": "Invoice statuses distribution",
+      "passed": true,
+      "expected": "paid=2, unpaid=1",
+      "actual": {
+        "paid": 2,
+        "partial": 0,
+        "unpaid": 1
+      },
+      "details": ""
+    },
+    {
+      "name": "Purchase invoices created",
+      "passed": false,
+      "expected": 3,
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "Purchase balances consistent",
+      "passed": true,
+      "expected": "remaining = total - paid",
+      "actual": [],
+      "details": ""
+    },
+    {
+      "name": "Journal entries linked to invoices",
+      "passed": true,
+      "expected": "none missing",
+      "actual": [],
+      "details": ""
+    },
+    {
+      "name": "Journal entries linked to purchases",
+      "passed": true,
+      "expected": "none missing",
+      "actual": [],
+      "details": ""
+    },
+    {
+      "name": "Journal entries balanced",
+      "passed": true,
+      "expected": "debit == credit",
+      "actual": [
+        {
+          "id": 442,
+          "reference_id": 1059,
+          "total_debit": "120.00",
+          "total_credit": "120.00"
+        },
+        {
+          "id": 441,
+          "reference_id": 1058,
+          "total_debit": "100.00",
+          "total_credit": "100.00"
+        },
+        {
+          "id": 443,
+          "reference_id": 1060,
+          "total_debit": "200.00",
+          "total_credit": "200.00"
+        }
+      ],
+      "details": ""
+    },
+    {
+      "name": "Financial periods generated",
+      "passed": true,
+      "expected": ">0 open periods for current/next year",
+      "actual": 24,
+      "details": ""
+    },
+    {
+      "name": "Annual closing batch exists",
+      "passed": true,
+      "expected": "exists",
+      "actual": {
+        "id": 5,
+        "status": "failed",
+        "executed_at": "2026-04-26 21:29:52.429489"
+      },
+      "details": ""
+    },
+    {
+      "name": "Annual closing completed",
+      "passed": false,
+      "expected": "completed",
+      "actual": "failed",
+      "details": ""
+    },
+    {
+      "name": "Annual closing entries created",
+      "passed": false,
+      "expected": ">0",
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "Opening balance entry created",
+      "passed": false,
+      "expected": "exists",
+      "actual": null,
+      "details": ""
+    },
+    {
+      "name": "Year lock after annual closing",
+      "passed": false,
+      "expected": "locked",
+      "actual": {
+        "is_locked": false,
+        "locked_at": "2026-04-26 21:29:53.708572"
+      },
+      "details": ""
+    }
+  ],
+  "errors": [
+    {
+      "name": "suppliers created",
+      "passed": false,
+      "expected": ">=1",
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "products created",
+      "passed": false,
+      "expected": ">=1",
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "Additional users created",
+      "passed": false,
+      "expected": ">=1",
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "Purchase invoices created",
+      "passed": false,
+      "expected": 3,
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "Annual closing completed",
+      "passed": false,
+      "expected": "completed",
+      "actual": "failed",
+      "details": ""
+    },
+    {
+      "name": "Annual closing entries created",
+      "passed": false,
+      "expected": ">0",
+      "actual": 0,
+      "details": ""
+    },
+    {
+      "name": "Opening balance entry created",
+      "passed": false,
+      "expected": "exists",
+      "actual": null,
+      "details": ""
+    },
+    {
+      "name": "Year lock after annual closing",
+      "passed": false,
+      "expected": "locked",
+      "actual": {
+        "is_locked": false,
+        "locked_at": "2026-04-26 21:29:53.708572"
+      },
+      "details": ""
+    }
+  ]
+}

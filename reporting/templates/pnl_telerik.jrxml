@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="pnl_telerik_report"
+              pageWidth="595"
+              pageHeight="842"
+              columnWidth="515"
+              leftMargin="40"
+              rightMargin="40"
+              topMargin="30"
+              bottomMargin="30">
+    <parameter name="P_TENANT_ID" class="java.lang.Integer"/>
+    <parameter name="P_DATE_FROM" class="java.lang.String"/>
+    <parameter name="P_DATE_TO" class="java.lang.String"/>
+    <parameter name="P_PRINTED_BY" class="java.lang.String"/>
+    <queryString>
+        <![CDATA[
+        SELECT *
+        FROM (
+            SELECT 1 AS sort_order, 'الإيرادات' AS line_group, 'إيرادات الخدمات' AS line_label,
+                   COALESCE((SELECT SUM(jel.credit - jel.debit) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                             WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID} AND a.account_code = '4000'
+                               AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)::numeric AS amount
+            UNION ALL
+            SELECT 2, 'الإيرادات', 'إيرادات المنتجات',
+                   COALESCE((SELECT SUM(jel.credit - jel.debit) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                             WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID} AND a.account_code = '4010'
+                               AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)::numeric
+            UNION ALL
+            SELECT 3, 'الإيرادات', 'إجمالي الإيرادات',
+                   COALESCE((SELECT SUM(CASE WHEN a.account_code IN ('4000','4010') THEN jel.credit - jel.debit ELSE 0 END) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                             WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID}
+                               AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)::numeric
+            UNION ALL
+            SELECT 4, 'المصروفات', 'تكلفة المواد',
+                   COALESCE((SELECT SUM(jel.debit - jel.credit) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                             WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID} AND a.account_code = '5000'
+                               AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)::numeric
+            UNION ALL
+            SELECT 5, 'المصروفات', 'الرواتب والعمولات',
+                   COALESCE((SELECT SUM(jel.debit - jel.credit) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                             WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID} AND a.account_code = '5100'
+                               AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)::numeric
+            UNION ALL
+            SELECT 6, 'المصروفات', 'المصروفات التشغيلية',
+                   COALESCE((SELECT SUM(jel.debit - jel.credit) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                             WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID} AND a.account_code = '5200'
+                               AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)::numeric
+            UNION ALL
+            SELECT 7, 'المصروفات', 'إجمالي المصروفات',
+                   COALESCE((SELECT SUM(CASE WHEN a.account_code IN ('5000','5100','5200') THEN jel.debit - jel.credit ELSE 0 END) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                             WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID}
+                               AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)::numeric
+            UNION ALL
+            SELECT 8, 'النتيجة', 'صافي الربح / الخسارة',
+                   (
+                       COALESCE((SELECT SUM(CASE WHEN a.account_code IN ('4000','4010') THEN jel.credit - jel.debit ELSE 0 END) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                                 WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID}
+                                   AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)
+                       -
+                       COALESCE((SELECT SUM(CASE WHEN a.account_code IN ('5000','5100','5200') THEN jel.debit - jel.credit ELSE 0 END) FROM journal_entry_lines jel JOIN journal_entries je ON je.id = jel.journal_entry_id JOIN accounts a ON a.id = jel.account_id
+                                 WHERE je.tenant_id = $P{P_TENANT_ID} AND jel.tenant_id = $P{P_TENANT_ID} AND a.tenant_id = $P{P_TENANT_ID}
+                                   AND DATE(je.entry_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)
+                   )::numeric
+            UNION ALL
+            SELECT 9, 'التحصيل', 'الكاش المحصل',
+                   (COALESCE((SELECT SUM(i.cash_paid) FROM invoices i WHERE i.tenant_id = $P{P_TENANT_ID} AND COALESCE(i.is_void, 0) = 0
+                              AND DATE(i.invoice_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)
+                    + COALESCE((SELECT SUM(cp.amount) FROM customer_payments cp WHERE cp.tenant_id = $P{P_TENANT_ID} AND COALESCE(cp.is_void, 0) = 0 AND cp.payment_method = 'cash'
+                              AND DATE(cp.payment_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0))::numeric
+            UNION ALL
+            SELECT 10, 'التحصيل', 'الشبكة المحصلة',
+                   (COALESCE((SELECT SUM(i.network_paid) FROM invoices i WHERE i.tenant_id = $P{P_TENANT_ID} AND COALESCE(i.is_void, 0) = 0
+                              AND DATE(i.invoice_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)
+                    + COALESCE((SELECT SUM(cp.amount) FROM customer_payments cp WHERE cp.tenant_id = $P{P_TENANT_ID} AND COALESCE(cp.is_void, 0) = 0 AND cp.payment_method = 'network'
+                              AND DATE(cp.payment_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0))::numeric
+            UNION ALL
+            SELECT 11, 'التحصيل', 'المبيعات الآجلة',
+                   COALESCE((SELECT SUM(i.credit_amount) FROM invoices i WHERE i.tenant_id = $P{P_TENANT_ID} AND COALESCE(i.is_void, 0) = 0
+                             AND DATE(i.invoice_date) BETWEEN CAST($P{P_DATE_FROM} AS DATE) AND CAST($P{P_DATE_TO} AS DATE)), 0)::numeric
+        ) x
+        ORDER BY sort_order
+        ]]>
+    </queryString>
+    <field name="sort_order" class="java.lang.Integer"/>
+    <field name="line_group" class="java.lang.String"/>
+    <field name="line_label" class="java.lang.String"/>
+    <field name="amount" class="java.math.BigDecimal"/>
+
+    <title>
+        <band height="72">
+            <rectangle><reportElement x="0" y="0" width="515" height="46" mode="Opaque" backcolor="#33415C"/></rectangle>
+            <staticText><reportElement x="0" y="12" width="515" height="20"/><textElement textAlignment="Center"><font fontName="Arial" size="14" isBold="true"/></textElement><text><![CDATA[تقرير الأرباح والخسائر - قالب Telerik]]></text></staticText>
+            <textField><reportElement x="0" y="52" width="515" height="16"/><textElement textAlignment="Center"><font fontName="Arial" size="9"/></textElement><textFieldExpression><![CDATA["الفترة: " + $P{P_DATE_FROM} + " إلى " + $P{P_DATE_TO}]]></textFieldExpression></textField>
+        </band>
+    </title>
+    <columnHeader>
+        <band height="22">
+            <rectangle><reportElement x="0" y="0" width="515" height="20" mode="Opaque" backcolor="#D8E2DC"/></rectangle>
+            <staticText><reportElement x="370" y="3" width="145" height="15"/><textElement textAlignment="Right"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[البند المالي]]></text></staticText>
+            <staticText><reportElement x="205" y="3" width="155" height="15"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[التصنيف]]></text></staticText>
+            <staticText><reportElement x="0" y="3" width="195" height="15"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><text><![CDATA[المبلغ]]></text></staticText>
+        </band>
+    </columnHeader>
+    <detail>
+        <band height="20">
+            <textField><reportElement x="370" y="2" width="145" height="16"/><textElement textAlignment="Right"><font fontName="Arial" size="9"/></textElement><textFieldExpression><![CDATA[$F{line_label}]]></textFieldExpression></textField>
+            <textField><reportElement x="205" y="2" width="155" height="16"/><textElement textAlignment="Center"><font fontName="Arial" size="9"/></textElement><textFieldExpression><![CDATA[$F{line_group}]]></textFieldExpression></textField>
+            <textField pattern="#,##0.00"><reportElement x="0" y="2" width="195" height="16"/><textElement textAlignment="Center"><font fontName="Arial" size="9" isBold="true"/></textElement><textFieldExpression><![CDATA[$F{amount}]]></textFieldExpression></textField>
+        </band>
+    </detail>
+    <pageFooter>
+        <band height="18">
+            <textField><reportElement x="0" y="2" width="515" height="14"/><textElement textAlignment="Left"><font fontName="Arial" size="8"/></textElement><textFieldExpression><![CDATA["Generated by " + $P{P_PRINTED_BY}]]></textFieldExpression></textField>
+        </band>
+    </pageFooter>
+</jasperReport>
+

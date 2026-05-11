@@ -1,0 +1,78 @@
+.app-alert {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius);
+  margin-bottom: var(--space-4);
+  font-weight: 600;
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  animation: slideInRight var(--duration) var(--ease-spring);
+  box-shadow: var(--shadow-xs);
+  border: 1px solid transparent;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.app-alert i:first-child {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.alert-close {
+  margin-inline-start: auto;
+  border: none;
+  background: none;
+  cursor: pointer;
+  color: inherit;
+  opacity: 0.5;
+  padding: var(--space-1);
+  font-size: 0.9rem;
+  border-radius: var(--radius-xs);
+  transition: all var(--duration-fast) var(--ease-out);
+}
+
+.alert-close:hover {
+  opacity: 1;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  transform: scale(1.1);
+}
+
+.alert-success {
+  background: var(--success-bg);
+  border-color: color-mix(in srgb, var(--success) 20%, transparent);
+  color: var(--success);
+}
+
+.alert-danger {
+  background: var(--danger-bg);
+  border-color: color-mix(in srgb, var(--danger) 20%, transparent);
+  color: var(--danger);
+}
+
+.alert-warning {
+  background: var(--warning-bg);
+  border-color: color-mix(in srgb, var(--warning) 20%, transparent);
+  color: var(--warning);
+}
+
+.alert-info {
+  background: var(--info-bg);
+  border-color: color-mix(in srgb, var(--info) 20%, transparent);
+  color: var(--info);
+}
+
+.alert-container {
+  margin-bottom: var(--space-4);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-alert {
+    animation: none;
+  }
+  .alert-close:hover {
+    transform: none;
+  }
+}
+

@@ -1,0 +1,127 @@
+{
+  "tag": "LIFE_20260427_004548",
+  "tenant_name": "مؤسسة اختبار LIFE_20260427_004548",
+  "tenant_admin_username": "admin_life_20260427_004548",
+  "tenant_admin_password": "Admin#12345",
+  "fiscal_year": 2026,
+  "base_url": "http://127.0.0.1:8090/car_detailing_system",
+  "created_at": "2026-04-27T00:47:39.086611",
+  "selenium_failures": [],
+  "steps": [
+    {
+      "status": "PASS",
+      "step": "Super Admin Login",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Tenant",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Super Admin Logout",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Tenant Admin Login",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Set Institution Info",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Set Financial Periods",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Customer",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Department",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Employee",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Supplier",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Product",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Service",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Additional User",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Cash Sales Invoice",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Network Sales Invoice",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Credit Sales Invoice",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Cash Purchase",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Network Purchase",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Create Credit Purchase",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Tenant Admin Logout",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Super Admin Login For Closing",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Run Annual Closing",
+      "details": "ok"
+    },
+    {
+      "status": "PASS",
+      "step": "Super Admin Logout Final",
+      "details": "ok"
+    }
+  ]
+}

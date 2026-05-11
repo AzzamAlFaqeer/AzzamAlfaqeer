@@ -1,0 +1,29 @@
+# Temporary files
+*.tmp
+*.temp
+*_tmp
+temp_*
+tmp_*
+
+# Cache
+storage/cache/*
+!storage/cache/.gitkeep
+
+# Sessions
+storage/sessions/*
+!storage/sessions/.gitkeep
+
+# Logs
+*.log
+logs/*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+config/services.php

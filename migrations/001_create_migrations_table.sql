@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS migrations (
+    id BIGSERIAL PRIMARY KEY,
+    migration_name VARCHAR(255) NOT NULL,
+    executed_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    batch_number INTEGER NOT NULL,
+    checksum VARCHAR(64) NOT NULL
+);
