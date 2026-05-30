@@ -47,6 +47,7 @@ require_once __DIR__ . '/includes/super_admin_auth.php';
                     <?php endif; ?>
 
                     <form method="POST" action="super_admin_authenticate.php">
+                        <?= sa_csrf_input() ?>
                         <div class="mb-3">
                             <label class="form-label">اسم المستخدم</label>
                             <div class="input-group">

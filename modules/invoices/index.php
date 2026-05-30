@@ -236,18 +236,9 @@ include '../../includes/header.php';
                                                         href="<?php echo $baseUrl; ?>/modules/reports/jasper_report.php?type=invoice&invoice_id=<?php echo (int) $invoice['id']; ?>"
                                                         target="_blank"
                                                         rel="noopener"
-                                                        title="طباعة Jasper (افتراضي)"
+                                                        title="طباعة"
                                                     >
                                                         <i class="fas fa-file-pdf"></i>
-                                                    </a>
-                                                    <a
-                                                        class="btn btn-sm btn-outline-secondary"
-                                                        href="<?php echo $baseUrl; ?>/modules/invoices/print.php?id=<?php echo (int) $invoice['id']; ?>&pdf=1"
-                                                        target="_blank"
-                                                        rel="noopener"
-                                                        title="طباعة تقليدي (PDF)"
-                                                    >
-                                                        <i class="fas fa-print"></i>
                                                     </a>
                                                     <?php if ((float) $invoice['remaining_credit'] > 0): ?>
                                                         <button class="btn btn-sm btn-outline-success" onclick="addPayment(<?php echo (int) $invoice['id']; ?>)" title="إضافة دفعة">

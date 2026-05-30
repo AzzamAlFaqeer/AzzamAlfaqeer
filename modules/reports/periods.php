@@ -138,6 +138,98 @@ function build_fiscal_periods(int $fiscalYear, string $periodType, int $fiscalSt
     ]];
 }
 
+function period_lock_ranges_for_period(array $periodRow): array
+{
+    $fiscalYear = (int) ($periodRow['fiscal_year'] ?? 0);
+    $periodType = normalize_period_type((string) ($periodRow['period_type'] ?? 'monthly'));
+    $periodValue = (int) ($periodRow['period_value'] ?? 0);
+
+    if ($fiscalYear <= 0) {
+        return [];
+    }
+
+    $monthlyRange = [1, 12];
+    $quarterlyRange = [1, 4];
+    $semiRange = [1, 2];
+
+    if ($periodType === 'monthly') {
+        $month = max(1, min(12, $periodValue));
+        $monthlyRange = [$month, $month];
+        $quarterly = (int) ceil($month / 3);
+        $quarterlyRange = [$quarterly, $quarterly];
+        $semi = $month <= 6 ? 1 : 2;
+        $semiRange = [$semi, $semi];
+    } elseif ($periodType === 'quarterly') {
+        $quarter = max(1, min(4, $periodValue));
+        $quarterlyRange = [$quarter, $quarter];
+        $monthlyStart = (($quarter - 1) * 3) + 1;
+        $monthlyRange = [$monthlyStart, $monthlyStart + 2];
+        $semi = $quarter <= 2 ? 1 : 2;
+        $semiRange = [$semi, $semi];
+    } elseif ($periodType === 'semi_annually') {
+        $half = max(1, min(2, $periodValue));
+        $semiRange = [$half, $half];
+        $monthlyRange = $half === 1 ? [1, 6] : [7, 12];
+        $quarterlyRange = $half === 1 ? [1, 2] : [3, 4];
+    }
+
+    return [
+        'fiscal_year' => $fiscalYear,
+        'monthly' => $monthlyRange,
+        'quarterly' => $quarterlyRange,
+        'semi_annually' => $semiRange,
+    ];
+}
+
+function unlock_period_locks_for_period(PDO $pdo, int $tenantId, array $periodRow, int $actorId, string $reason): int
+{
+    if (!table_exists($pdo, 'period_locks')) {
+        return 0;
+    }
+
+    $ranges = period_lock_ranges_for_period($periodRow);
+    if ($ranges === []) {
+        return 0;
+    }
+
+    $sql = "
+        UPDATE period_locks
+        SET
+            is_locked = false,
+            unlock_requested_by = ?,
+            unlock_requested_at = NOW(),
+            unlock_approved_by = ?,
+            unlock_approved_at = NOW(),
+            unlock_reason = ?
+        WHERE tenant_id = ?
+          AND fiscal_year = ?
+          AND is_locked = true
+          AND (
+                period_type IN ('yearly', 'annually')
+             OR (period_type = 'semi_annually' AND period_value BETWEEN ? AND ?)
+             OR (period_type = 'quarterly' AND period_value BETWEEN ? AND ?)
+             OR (period_type = 'monthly' AND period_value BETWEEN ? AND ?)
+          )
+    ";
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([
+        $actorId,
+        $actorId,
+        $reason,
+        $tenantId,
+        (int) $ranges['fiscal_year'],
+        (int) $ranges['semi_annually'][0],
+        (int) $ranges['semi_annually'][1],
+        (int) $ranges['quarterly'][0],
+        (int) $ranges['quarterly'][1],
+        (int) $ranges['monthly'][0],
+        (int) $ranges['monthly'][1],
+    ]);
+
+    return $stmt->rowCount();
+}
+
 $settingsStmt = $pdo->prepare("SELECT accounting_period_type, fiscal_year_start_month FROM institution_settings WHERE tenant_id = ? LIMIT 1");
 $settingsStmt->execute([$tenantId]);
 $settings = $settingsStmt->fetch(PDO::FETCH_ASSOC) ?: [];
@@ -184,6 +276,17 @@ try {
                     ]);
                     if ($stmt->rowCount() > 0) {
                         $created++;
+                        unlock_period_locks_for_period(
+                            $pdo,
+                            $tenantId,
+                            [
+                                'fiscal_year' => $year,
+                                'period_type' => $selectedPeriodType,
+                                'period_value' => $periodRow['value'],
+                            ],
+                            (int) ($_SESSION['user_id'] ?? 0),
+                            'فتح/مزامنة فترة محاسبية من شاشة الفترات'
+                        );
                     }
                 }
 
@@ -210,13 +313,51 @@ try {
 
         if ($action === 'reopen_period') {
             $periodId = (int) ($_POST['period_id'] ?? 0);
-            $stmt = $pdo->prepare("
-                UPDATE accounting_periods
-                SET status = 'open', closed_at = NULL, closed_by = NULL
-                WHERE id = ? AND tenant_id = ? AND status = 'closed'
+            $actorId = (int) ($_SESSION['user_id'] ?? 0);
+
+            $periodLookupStmt = $pdo->prepare("
+                SELECT id, tenant_id, fiscal_year, period_type, period_value, period_name, status
+                FROM accounting_periods
+                WHERE id = ? AND tenant_id = ?
+                LIMIT 1
             ");
-            $stmt->execute([$periodId, $tenantId]);
-            $message = $stmt->rowCount() > 0 ? 'تمت إعادة فتح الفترة' : 'لم يتم تحديث أي فترة (قد تكون مفتوحة مسبقًا)';
+            $periodLookupStmt->execute([$periodId, $tenantId]);
+            $periodRow = $periodLookupStmt->fetch(PDO::FETCH_ASSOC);
+
+            if (!$periodRow) {
+                $error = 'الفترة المطلوبة غير موجودة.';
+            } else {
+                $pdo->beginTransaction();
+                try {
+                    $stmt = $pdo->prepare("
+                        UPDATE accounting_periods
+                        SET status = 'open', closed_at = NULL, closed_by = NULL
+                        WHERE id = ? AND tenant_id = ? AND status = 'closed'
+                    ");
+                    $stmt->execute([$periodId, $tenantId]);
+
+                    if ($stmt->rowCount() > 0) {
+                        $unlockCount = unlock_period_locks_for_period(
+                            $pdo,
+                            $tenantId,
+                            $periodRow,
+                            $actorId,
+                            'إعادة فتح الفترة المحاسبية من شاشة الفترات'
+                        );
+                        $pdo->commit();
+                        $message = 'تمت إعادة فتح الفترة';
+                        if ($unlockCount > 0) {
+                            $message .= " وتم رفع {$unlockCount} قفل محاسبي مرتبط بها.";
+                        }
+                    } else {
+                        $pdo->commit();
+                        $message = 'لم يتم تحديث أي فترة (قد تكون مفتوحة مسبقًا)';
+                    }
+                } catch (Throwable $e) {
+                    $pdo->rollBack();
+                    $error = 'تعذر إعادة فتح الفترة: ' . $e->getMessage();
+                }
+            }
         }
 
         if ($action === 'close_old_periods') {

@@ -20,7 +20,7 @@
 - includes/backup_service.php
 - includes/scheduler_service.php (جديد)
 - scripts/tenant_backup_cron.php (جديد)
-- config/database_update.sql (تحديث)
+- config/database.sql (المخطط الموحد الحالي)
 - modules/settings/backup.php (تحديث)
 ```
 
@@ -114,7 +114,7 @@ project/
 │   ├── encrypt_backup.php     (جديد)
 │   └── cleanup_old_backups.php (جديد)
 ├── config/
-│   └── database_update.sql    (تحديث)
+│   └── database.sql           (المخطط الموحد الحالي)
 └── storage/
     └── backups/
         └── tenant_{id}/

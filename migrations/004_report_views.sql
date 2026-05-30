@@ -1,4 +1,4 @@
--- Report views derived from config/database_update.sql section 3
+-- Report views derived from the historical pre-merge schema update flow (now consolidated into config/database.sql)
 
 SET search_path TO public;
 

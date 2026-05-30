@@ -319,17 +319,20 @@ function create_journal_entry(PDO $pdo, array $header, array $lines): ?int
     $totalDebit = 0.0;
     $totalCredit = 0.0;
 
-    foreach ($lines as $line) {
+    $skippedAccounts = [];
+    foreach ($lines as $i => $line) {
         $debit = round((float) ($line['debit'] ?? 0), 2);
         $credit = round((float) ($line['credit'] ?? 0), 2);
         $accountCode = $line['account_code'] ?? null;
 
         if (!$accountCode || ($debit <= 0 && $credit <= 0)) {
+            $skippedAccounts[] = 'line #' . $i . ': no account code or zero amount';
             continue;
         }
 
         $accountId = get_account_id($pdo, $accountCode, $tenantId);
         if (!$accountId) {
+            $skippedAccounts[] = 'account_code=' . $accountCode . ' (not found)';
             continue;
         }
 
@@ -344,8 +347,20 @@ function create_journal_entry(PDO $pdo, array $header, array $lines): ?int
         $totalCredit += $credit;
     }
 
-    if (empty($validLines) || round($totalDebit, 2) !== round($totalCredit, 2)) {
-        return null;
+    if (empty($validLines)) {
+        $reason = 'No valid journal entry lines after filtering';
+        if (!empty($skippedAccounts)) {
+            $reason .= '. Skipped: ' . implode('; ', $skippedAccounts);
+        }
+        error_log('create_journal_entry failed: ' . $reason);
+        throw new RuntimeException($reason);
+    }
+    if (round($totalDebit, 2) !== round($totalCredit, 2)) {
+        $diff = round($totalDebit - $totalCredit, 2);
+        $ref = $header['reference_type'] ?? 'unknown';
+        $refId = $header['reference_id'] ?? 'unknown';
+        error_log("create_journal_entry unbalanced: debit={$totalDebit} credit={$totalCredit} diff={$diff} ref={$ref}#{$refId}");
+        throw new RuntimeException("Journal entry is not balanced: debit={$totalDebit} credit={$totalCredit}");
     }
 
     $fields = [];
@@ -925,7 +940,7 @@ function create_invoice_transaction(PDO $pdo, array $payload): array
             ]);
         }
 
-        create_journal_entry($pdo, [
+        $journalEntryId = create_journal_entry($pdo, [
             'tenant_id' => $tenantId,
             'entry_date' => $invoiceDate . ' ' . date('H:i:s'),
             'reference_type' => 'invoice',
@@ -939,6 +954,9 @@ function create_invoice_transaction(PDO $pdo, array $payload): array
             ['account_code' => '4000', 'debit' => 0, 'credit' => $serviceRevenue, 'description' => 'إيراد خدمات'],
             ['account_code' => '4010', 'debit' => 0, 'credit' => $productRevenue, 'description' => 'إيراد منتجات'],
         ]);
+        if (!$journalEntryId) {
+            throw new RuntimeException('فشل إنشاء القيد المحاسبي للفاتورة');
+        }
 
         recalculate_invoice_balance($pdo, $invoiceId, $tenantId);
 
@@ -1172,7 +1190,7 @@ function record_customer_payment(PDO $pdo, array $payload): array
             }
         }
 
-        create_journal_entry($pdo, [
+        $journalEntryId = create_journal_entry($pdo, [
             'tenant_id' => $tenantId,
             'entry_date' => date('Y-m-d H:i:s'),
             'reference_type' => 'customer_payment',
@@ -1183,6 +1201,9 @@ function record_customer_payment(PDO $pdo, array $payload): array
             ['account_code' => $paymentMethod === 'cash' ? '1000' : '1010', 'debit' => $amount, 'credit' => 0, 'description' => 'تحصيل من العميل'],
             ['account_code' => '1100', 'debit' => 0, 'credit' => $amount, 'description' => 'تخفيض ذمة العميل'],
         ]);
+        if (!$journalEntryId) {
+            throw new RuntimeException('فشل إنشاء القيد المحاسبي للدفعة');
+        }
 
         $pdo->commit();
 
@@ -1370,7 +1391,7 @@ function record_purchase(PDO $pdo, array $payload): array
             }
         }
 
-        create_journal_entry($pdo, [
+        $journalEntryId = create_journal_entry($pdo, [
             'tenant_id' => $tenantId,
             'entry_date' => $purchaseDate . ' 12:00:00',
             'reference_type' => 'purchase',
@@ -1383,6 +1404,9 @@ function record_purchase(PDO $pdo, array $payload): array
             ['account_code' => '1010', 'debit' => 0, 'credit' => $networkPaid, 'description' => 'شبكة مدفوع'],
             ['account_code' => '2100', 'debit' => 0, 'credit' => $remainingAmount, 'description' => 'ذمة المورد'],
         ]);
+        if (!$journalEntryId) {
+            throw new RuntimeException('فشل إنشاء القيد المحاسبي للمشتريات');
+        }
 
         $pdo->commit();
 
@@ -1520,7 +1544,7 @@ function record_supplier_payment(PDO $pdo, array $payload): array
             }
         }
 
-        create_journal_entry($pdo, [
+        $journalEntryId = create_journal_entry($pdo, [
             'tenant_id' => $tenantId,
             'entry_date' => date('Y-m-d H:i:s'),
             'reference_type' => 'supplier_payment',
@@ -1531,6 +1555,9 @@ function record_supplier_payment(PDO $pdo, array $payload): array
             ['account_code' => '2100', 'debit' => $amount, 'credit' => 0, 'description' => 'تسديد ذمة المورد'],
             ['account_code' => $paymentMethod === 'cash' ? '1000' : '1010', 'debit' => 0, 'credit' => $amount, 'description' => 'سداد المبلغ'],
         ]);
+        if (!$journalEntryId) {
+            throw new RuntimeException('فشل إنشاء القيد المحاسبي لسداد المورد');
+        }
 
         $pdo->commit();
 
@@ -1682,7 +1709,7 @@ function record_expense_transaction(PDO $pdo, array $payload): array
         $expenseId = (int) $pdo->lastInsertId();
         $expenseAccount = get_expense_account_code((string) $categoryName);
 
-        create_journal_entry($pdo, [
+        $journalEntryId = create_journal_entry($pdo, [
             'entry_date' => $expenseDate . ' 12:00:00',
             'reference_type' => 'expense',
             'reference_id' => $expenseId,
@@ -1692,6 +1719,9 @@ function record_expense_transaction(PDO $pdo, array $payload): array
             ['account_code' => $expenseAccount, 'debit' => $amount, 'credit' => 0, 'description' => 'تحميل المصروف'],
             ['account_code' => $paymentMethod === 'cash' ? '1000' : '1010', 'debit' => 0, 'credit' => $amount, 'description' => 'سداد المصروف'],
         ]);
+        if (!$journalEntryId) {
+            throw new RuntimeException('فشل إنشاء القيد المحاسبي للمصروف');
+        }
 
         $pdo->commit();
 
@@ -2492,7 +2522,7 @@ function record_cash_to_network_transfer(PDO $pdo, array $payload): array
 
         $transferId = (int) $pdo->lastInsertId();
 
-        create_journal_entry($pdo, [
+        $journalEntryId = create_journal_entry($pdo, [
             'entry_date' => $transferDate . ' 12:00:00',
             'reference_type' => 'cash_network_transfer',
             'reference_id' => $transferId,
@@ -2502,6 +2532,9 @@ function record_cash_to_network_transfer(PDO $pdo, array $payload): array
             ['account_code' => '1010', 'debit' => $amount, 'credit' => 0, 'description' => 'إضافة الرصيد إلى حساب الشبكة'],
             ['account_code' => '1000', 'debit' => 0, 'credit' => $amount, 'description' => 'تخفيض رصيد الصندوق النقدي'],
         ]);
+        if (!$journalEntryId) {
+            throw new RuntimeException('فشل إنشاء القيد المحاسبي لتحويل الكاش');
+        }
 
         $pdo->commit();
 

@@ -18,6 +18,7 @@ function annual_closing_can_final_approve(array $conditions): array
     $labels = [
         'post_close_backup' => 'نسخة ما بعد الإقفال',
         'test_tenant' => 'نسخة الاختبار',
+        'restore_test' => 'اختبار استعادة النسخة الاحتياطية',
         'sample_review' => 'مراجعة العينات',
         'uat' => 'اختبار قبول الأعمال',
     ];

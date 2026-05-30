@@ -32,6 +32,40 @@ function generate_fixed_asset_code(PDO $pdo): string
     return 'FA-0001';
 }
 
+function fixed_asset_method_label(string $method): string
+{
+    return match (trim($method)) {
+        'declining_balance' => 'الرصيد المتناقص',
+        default => 'القسط الثابت',
+    };
+}
+
+function estimate_fixed_asset_monthly_depreciation(
+    float $purchaseCost,
+    float $salvageValue,
+    int $usefulLifeMonths,
+    string $method = 'straight_line',
+    ?float $depreciationRate = null
+): float {
+    $purchaseCost = round(max(0, $purchaseCost), 2);
+    $salvageValue = round(max(0, $salvageValue), 2);
+    $usefulLifeMonths = max(1, $usefulLifeMonths);
+    $method = trim($method);
+
+    if ($salvageValue > $purchaseCost) {
+        return 0.0;
+    }
+
+    if ($method === 'declining_balance') {
+        $rate = $depreciationRate !== null ? max(0, $depreciationRate) : ((100 / $usefulLifeMonths) * 2);
+        $amount = ($purchaseCost * ($rate / 100)) / 12;
+        $maxMonthly = max(0, $purchaseCost - $salvageValue);
+        return round(min($amount, $maxMonthly), 2);
+    }
+
+    return round(($purchaseCost - $salvageValue) / $usefulLifeMonths, 2);
+}
+
 function calculate_monthly_depreciation(PDO $pdo, int $assetId, string $entryMonth): ?array
 {
     if (!table_exists($pdo, 'fixed_assets') || !table_exists($pdo, 'depreciation_entries')) {
@@ -149,8 +183,8 @@ function post_depreciation_entry(PDO $pdo, array $depreciationData, int $created
             'description' => 'Depreciation for asset #' . $assetId . ' month ' . $entryMonth,
             'created_by' => $createdBy,
         ], [
-            ['account_code' => $expenseAccountCode, 'debit' => $depreciationAmount, 'credit' => 0, 'description' => 'Depreciation expense'],
-            ['account_code' => $accumulatedAccountCode, 'debit' => 0, 'credit' => $depreciationAmount, 'description' => 'Accumulated depreciation'],
+            ['account_code' => $expenseAccountCode, 'debit' => $depreciationAmount, 'credit' => 0, 'description' => 'مصروف إهلاك'],
+            ['account_code' => $accumulatedAccountCode, 'debit' => 0, 'credit' => $depreciationAmount, 'description' => 'مجمع الإهلاك'],
         ]);
 
         if ($entryId === null) {

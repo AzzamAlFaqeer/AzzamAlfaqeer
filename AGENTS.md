@@ -3,16 +3,16 @@
 ## Running the App
 
 - **Environment**: XAMPP (Apache + PHP 8.x) with **PostgreSQL** on port **5433**
-- **Database**: `car_detailing_db` (user: `postgres`, pass: `azzam`)
+- **Database**: `car_detailing_db` via environment variables or local `.env`
 - **Entry**: `index.php` (requires auth), `login.php`
 
-## Database Migrations
+## Database Schema
 
-Run updates on existing DB:
+Use:
 ```
-config/database_update.sql
+config/database.sql
 ```
-Do NOT run `database.sql` on production—it has `DROP TABLE` statements.
+This is the single consolidated PostgreSQL schema snapshot. Do NOT run it directly on production without a backup and a migration plan because it contains destructive drop/recreate statements.
 
 ## Scripts
 

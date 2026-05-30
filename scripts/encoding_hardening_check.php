@@ -9,12 +9,35 @@ $suspiciousMarkers = [
     'Ã',
     'Â',
     'â€',
-    'ط·آ',
-    'ط¸â',
-    'ظ†ظ',
+    'Ø',
+    'Ù',
+    'ط',
+    'ظ',
 ];
 
 $issues = [];
+$allowedExtensions = ['php', 'html', 'css', 'js'];
+$excludedDirs = [
+    DIRECTORY_SEPARATOR . '.git' . DIRECTORY_SEPARATOR,
+    DIRECTORY_SEPARATOR . '.github' . DIRECTORY_SEPARATOR,
+    DIRECTORY_SEPARATOR . '.vscode' . DIRECTORY_SEPARATOR,
+    DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR,
+    DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR,
+    DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR,
+    DIRECTORY_SEPARATOR . 'docs' . DIRECTORY_SEPARATOR,
+    DIRECTORY_SEPARATOR . 'frontend' . DIRECTORY_SEPARATOR . 'dist' . DIRECTORY_SEPARATOR,
+    DIRECTORY_SEPARATOR . 'frontend' . DIRECTORY_SEPARATOR . 'node_modules' . DIRECTORY_SEPARATOR,
+];
+$excludedFiles = [
+    'includes/encoding.php',
+    'scripts/encoding_hardening_check.php',
+    'scripts/predeploy_check.php',
+    'fix_encoding.php',
+    'fix_all_encodings.php',
+    'aggressive_fix.php',
+    'smart_fix.php',
+    'tools/find_mojibake.php',
+];
 
 foreach ($rii as $fileInfo) {
     if (!$fileInfo->isFile()) {
@@ -26,11 +49,19 @@ foreach ($rii as $fileInfo) {
         continue;
     }
 
-    if (stripos($path, DIRECTORY_SEPARATOR . 'vendor' . DIRECTORY_SEPARATOR) !== false) {
+    $relativePath = str_replace('\\', '/', substr($path, strlen($root) + 1));
+    if (in_array($relativePath, $excludedFiles, true)) {
         continue;
     }
 
-    if (!preg_match('/\.php$/i', $path)) {
+    foreach ($excludedDirs as $excludedDir) {
+        if (stripos($path, $excludedDir) !== false) {
+            continue 2;
+        }
+    }
+
+    $extension = strtolower(pathinfo($path, PATHINFO_EXTENSION));
+    if (!in_array($extension, $allowedExtensions, true)) {
         continue;
     }
 
@@ -44,12 +75,17 @@ foreach ($rii as $fileInfo) {
         $issues[] = ['file' => $path, 'type' => 'bom'];
     }
 
+    if (!mb_check_encoding($bytes, 'UTF-8')) {
+        $issues[] = ['file' => $path, 'type' => 'invalid-utf8'];
+        continue;
+    }
+
     $score = 0;
     foreach ($suspiciousMarkers as $marker) {
         $score += substr_count($bytes, $marker);
     }
 
-    if ($score >= 3) {
+    if ($score >= 4) {
         $issues[] = ['file' => $path, 'type' => 'mojibake-suspected'];
     }
 }

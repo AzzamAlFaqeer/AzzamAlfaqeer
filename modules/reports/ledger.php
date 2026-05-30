@@ -210,9 +210,6 @@ if ($isPrintMode) {
                 <div class="col-md-2 d-flex">
                     <a class="btn btn-primary w-100 <?php echo $selectedAccount ? '' : 'disabled'; ?>" href="<?php echo htmlspecialchars('jasper_report.php?type=ledger&account_id=' . (int) $accountId . '&date_from=' . urlencode((string) $dateFrom) . '&date_to=' . urlencode((string) $dateTo)); ?>" target="_blank">طباعة</a>
                 </div>
-                <div class="col-md-2 d-flex">
-                    <a class="btn btn-outline-secondary w-100 <?php echo $selectedAccount ? '' : 'disabled'; ?>" href="<?php echo htmlspecialchars(report_print_url()); ?>" target="_blank">طباعة تقليدي</a>
-                </div>
             </form>
         </div>
     </div>

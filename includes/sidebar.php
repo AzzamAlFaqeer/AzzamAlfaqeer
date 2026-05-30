@@ -78,13 +78,55 @@ $isOnPlatform = $isPlatform && $isSuperAdminLevel;
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?php echo $scriptPath === '/car_detailing_system/modules/platform/tenants/index.php' ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/tenants.php">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/tenants.php') || (isset($_GET['page']) && $_GET['page'] === 'tenants') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/tenants.php">
             <i class="fas fa-building"></i>
             <span>المؤسسات</span>
         </a>
     </li>
     <li class="nav-item">
-        <a class="nav-link <?php echo str_contains($scriptPath, '/modules/platform/annual_closing') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/annual_closing.php">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/users.php') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/users.php">
+            <i class="fas fa-users"></i>
+            <span>المستخدمين</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/db_monitoring.php') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/db_monitoring.php">
+            <i class="fas fa-database"></i>
+            <span>قواعد البيانات</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/migrations.php') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/migrations.php">
+            <i class="fas fa-arrow-up"></i>
+            <span>التحديثات</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/logs.php') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/logs.php">
+            <i class="fas fa-journal-text"></i>
+            <span>السجلات</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/security.php') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/security.php">
+            <i class="fas fa-shield-lock"></i>
+            <span>الأمان</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/storage.php') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/storage.php">
+            <i class="fas fa-hdd-stack"></i>
+            <span>التخزين</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/notifications.php') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/notifications.php">
+            <i class="fas fa-bell"></i>
+            <span>الإشعارات</span>
+        </a>
+    </li>
+    <li class="nav-item">
+        <a class="nav-link <?php echo str_contains($scriptPath, '/super_admin/annual_closing.php') || str_contains($scriptPath, '/modules/platform/annual_closing') ? 'active' : ''; ?>" href="/car_detailing_system/super_admin/annual_closing.php">
             <i class="fas fa-file-contract"></i>
             <span>الإقفال السنوي</span>
         </a>

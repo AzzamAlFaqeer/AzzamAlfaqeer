@@ -285,8 +285,7 @@
 | `migrations/009_annual_closing_system.sql` | - | نظام الإقفال السنوي (schema) |
 | `migrations/012_create_accounting_periods_table.sql` | - | جدول الفترات المحاسبية |
 | `migrations/015_tenant_fiscal_schemas.sql` | - | مخططات السنوات المالية |
-| `config/database.sql` | 1054 | الـ schema الكامل (fresh install) |
-| `config/database_update.sql` | 742 | تحديثات الـ schema |
+| `config/database.sql` | unified snapshot | الـ schema الكامل والموحد المطابق لقاعدة البيانات الفعلية |
 
 ---
 

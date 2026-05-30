@@ -4,7 +4,7 @@
 
 - إصلاح الخطأ النحوي في `config/database.php`.
 - استبدال `includes/backup_manager.php` بواجهة توافق نظيفة تشير إلى `includes/backup_service.php`.
-- تحويل `config/database_update.sql` من placeholder إلى سكربت ترقية فعلي يغطي الجداول والأعمدة الأساسية الناقصة.
+- كان قد تم سابقًا تحويل `config/database_update.sql` من placeholder إلى سكربت ترقية، ثم جرى لاحقًا دمج المخطط بالكامل في `config/database.sql` الموحد.
 - تحويل `modules/reports/credit.php` و`modules/reports/statements.php` إلى صفحات فعلية بدل التحويل المؤقت.
 - إضافة `require_any_permission()` في `includes/auth.php` لتسهيل مشاركة الصفحات بين أكثر من صلاحية.
 - تنظيف رسائل التحويل والمصادقة لتصبح واضحة ومفهومة.

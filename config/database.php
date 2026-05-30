@@ -3,18 +3,21 @@
  * Database Configuration
  */
 
-$appDebug = PHP_SAPI === 'cli' || getenv('APP_DEBUG') === '1';
+require_once __DIR__ . '/env.php';
+require_once __DIR__ . '/../includes/encoding.php';
+
+$appDebug = PHP_SAPI === 'cli' || app_env('APP_DEBUG', '0') === '1';
 error_reporting($appDebug ? E_ALL : E_ERROR | E_PARSE | E_WARNING);
 ini_set('display_errors', $appDebug ? '1' : '0');
 ini_set('display_startup_errors', $appDebug ? '1' : '0');
 ini_set('log_errors', '1');
 
-define('DB_HOST', 'localhost');
-define('DB_PORT', '5433');
-define('DB_USERNAME', 'postgres');
-define('DB_PASSWORD', 'azzam');
-define('DB_NAME', 'car_detailing_db');
-define('DB_CHARSET', 'utf8');
+defined('DB_HOST') || define('DB_HOST', app_env('DB_HOST', 'localhost'));
+defined('DB_PORT') || define('DB_PORT', app_env('DB_PORT', '5433'));
+defined('DB_USERNAME') || define('DB_USERNAME', app_env('DB_USERNAME', 'postgres'));
+defined('DB_PASSWORD') || define('DB_PASSWORD', app_env('DB_PASSWORD', ''));
+defined('DB_NAME') || define('DB_NAME', app_env('DB_NAME', 'car_detailing_db'));
+defined('DB_CHARSET') || define('DB_CHARSET', 'utf8');
 
 try {
     $dsn = 'pgsql:host=' . DB_HOST . ';port=' . DB_PORT . ';dbname=' . DB_NAME;
@@ -36,7 +39,7 @@ try {
 
 function clean_input($data)
 {
-    $data = trim((string) $data);
+    $data = app_normalize_utf8(trim((string) $data));
     return stripslashes($data);
 }
 
@@ -52,7 +55,7 @@ function show_message($message, $type = 'info')
     $class = $alertClass[$type] ?? 'alert-info';
 
     echo "<div class='alert {$class} alert-dismissible fade show' role='alert'>\n";
-    echo htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8');
+    echo htmlspecialchars((string) app_normalize_utf8($message), ENT_QUOTES, 'UTF-8');
     echo "<button type='button' class='btn-close' data-bs-dismiss='alert'></button>\n";
     echo '</div>';
 }

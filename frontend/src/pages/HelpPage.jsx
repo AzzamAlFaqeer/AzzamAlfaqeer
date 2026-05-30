@@ -14,6 +14,8 @@ export default function HelpPage({ type }) {
               <table className="table">
                 <tbody>
                   <tr><td><strong>المبرمج</strong></td><td>Azzam</td></tr>
+                  <tr><td><strong>الجوال</strong></td><td dir="ltr">0561279370</td></tr>
+                  <tr><td><strong>البريد الإلكتروني</strong></td><td dir="ltr">eng.azzam0@gmail.com</td></tr>
                   <tr><td><strong>التقنيات</strong></td><td>PHP 8, PostgreSQL, React, Vite</td></tr>
                   <tr><td><strong>الهيكل</strong></td><td>SPA مع واجهة برمجة تطبيقات مركزية</td></tr>
                   <tr><td><strong>التصميم</strong></td><td>Bootstrap RTL مع دعم اللغة العربية</td></tr>

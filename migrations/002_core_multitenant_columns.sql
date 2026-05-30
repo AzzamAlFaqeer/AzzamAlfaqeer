@@ -1,5 +1,5 @@
 -- Core multitenant columns and compatibility fields
--- Derived from config/database_update.sql section 1
+-- Derived from the historical pre-merge schema update flow (now consolidated into config/database.sql)
 
 SET search_path TO public;
 

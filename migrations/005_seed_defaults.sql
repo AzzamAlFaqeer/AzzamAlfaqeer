@@ -1,4 +1,4 @@
--- Seed defaults derived from config/database_update.sql section 4
+-- Seed defaults derived from the historical pre-merge schema update flow (now consolidated into config/database.sql)
 
 SET search_path TO public;
 

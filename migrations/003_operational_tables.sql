@@ -1,5 +1,5 @@
 -- Operational tables and audit/auth support
--- Derived from config/database_update.sql section 2
+-- Derived from the historical pre-merge schema update flow (now consolidated into config/database.sql)
 
 SET search_path TO public;
 

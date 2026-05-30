@@ -1,10 +1,16 @@
 <?php
 $pageTitle = 'إعدادات السوبر أدمن';
-require_once __DIR__ . '/header.php';
+
+$baseDir = str_replace('\\', '/', dirname(__DIR__));
+require_once $baseDir . '/config/database.php';
+require_once $baseDir . '/includes/super_admin_auth.php';
+require_once $baseDir . '/includes/platform_tenants.php';
+require_super_admin_login();
 
 $superAdminId = get_super_admin_id();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    sa_require_valid_csrf();
     $action = $_POST['action'] ?? '';
 
     if ($action === 'update_profile') {
@@ -48,6 +54,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+require_once __DIR__ . '/header.php';
+
 $admin = get_super_admin_by_id($pdo, $superAdminId);
 ?>
 
@@ -63,6 +71,7 @@ $admin = get_super_admin_by_id($pdo, $superAdminId);
             </div>
             <div class="card-body">
                 <form method="POST">
+                    <?= sa_csrf_input() ?>
                     <input type="hidden" name="action" value="update_profile">
                     <div class="mb-3">
                         <label class="form-label">اسم المستخدم</label>
@@ -90,6 +99,7 @@ $admin = get_super_admin_by_id($pdo, $superAdminId);
             </div>
             <div class="card-body">
                 <form method="POST">
+                    <?= sa_csrf_input() ?>
                     <input type="hidden" name="action" value="change_password">
                     <div class="mb-3">
                         <label class="form-label">كلمة المرور الحالية</label>
@@ -119,12 +129,12 @@ $admin = get_super_admin_by_id($pdo, $superAdminId);
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <p><strong>آخر تسجيل دخول:</strong> <?= $admin['last_login_at'] ?? 'لم يسجل دخول بعد' ?></p>
+                        <p><strong>آخر تسجيل دخول:</strong> <?= htmlspecialchars($admin['last_login_at'] ?? 'لم يسجل دخول بعد') ?></p>
                         <p><strong>عنوان IP الأخير:</strong> <?= htmlspecialchars($admin['last_login_ip'] ?? '-') ?></p>
                     </div>
                     <div class="col-md-6">
-                        <p><strong>تاريخ إنشاء الحساب:</strong> <?= $admin['created_at'] ?></p>
-                        <p><strong>آخر تغيير لكلمة المرور:</strong> <?= $admin['password_changed_at'] ?? 'لم تُغير بعد' ?></p>
+                        <p><strong>تاريخ إنشاء الحساب:</strong> <?= htmlspecialchars($admin['created_at'] ?? '-') ?></p>
+                        <p><strong>آخر تغيير لكلمة المرور:</strong> <?= htmlspecialchars($admin['password_changed_at'] ?? 'لم تُغير بعد') ?></p>
                     </div>
                 </div>
             </div>

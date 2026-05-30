@@ -15,7 +15,18 @@ echo "\n=== Seeding data for tenant ID: $tenantId ===\n";
 
 $pdo->exec("SET search_path TO public");
 
-$passwordHash = password_hash('admin123', PASSWORD_DEFAULT);
+$seedPassword = trim((string) ($argv[1] ?? getenv('DEMO_SEED_PASSWORD') ?: ''));
+$generatedPassword = false;
+if ($seedPassword === '') {
+    $seedPassword = bin2hex(random_bytes(8));
+    $generatedPassword = true;
+}
+
+$passwordHash = password_hash($seedPassword, PASSWORD_DEFAULT);
+echo "Using demo seed password for inserted users: {$seedPassword}\n";
+if ($generatedPassword) {
+    echo "[INFO] Password was generated automatically for this run. Store it securely.\n";
+}
 
 echo "Deleting existing data for clean seeding...\n";
 try { $pdo->exec("DELETE FROM journal_entry_lines WHERE tenant_id = $tenantId"); } catch (Exception $e) {}

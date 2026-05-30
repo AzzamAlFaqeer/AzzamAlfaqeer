@@ -99,7 +99,7 @@ try {
             <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center no-print">
                 <h5 class="mb-0"><i class="fas fa-book-open me-2"></i><?php echo $page_title; ?></h5>
                 <div>
-                    <a href="?<?php echo http_build_query(array_merge($_GET, ['print' => '1'])); ?>" class="btn btn-sm btn-outline-light" target="_blank"><i class="fas fa-print"></i> طباعة تقليدي</a>
+                    <a href="?<?php echo http_build_query(array_merge($_GET, ['print' => '1'])); ?>" class="btn btn-sm btn-outline-light" target="_blank"><i class="fas fa-print"></i> طباعة</a>
                     <a href="index.php" class="btn btn-sm btn-outline-light">رجوع</a>
                 </div>
             </div>

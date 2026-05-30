@@ -90,7 +90,7 @@ export default function LoginPage() {
               <i className="fas fa-car-side"></i>
             </div>
             <h1>Car Detailing System</h1>
-            <p>نظام متكامل لإدارة وتشغيل محلات التلميع</p>
+            <p>نظام متكامل لإدارة وتشغيل محلات خدمات السيارات</p>
           </div>
 
           {error && (

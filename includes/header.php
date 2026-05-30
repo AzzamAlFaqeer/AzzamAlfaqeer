@@ -101,6 +101,9 @@ if ($httpReferer !== '' && str_starts_with($httpReferer, $baseUrl)) {
                         </button>
                         <ul class="dropdown-menu dropdown-menu-end app-dropdown">
                             <li><a class="dropdown-item" href="<?php echo $baseUrl; ?>/index.php"><i class="fas fa-house"></i> الرئيسية</a></li>
+                            <?php if (isset($_SESSION['super_admin_original_id'])): ?>
+                            <li><a class="dropdown-item text-info" href="<?php echo $baseUrl; ?>/super_admin_return.php"><i class="fas fa-arrow-right"></i> العودة للوحة السوبر أدمن</a></li>
+                            <?php endif; ?>
                             <li>
                                 <form method="POST" action="<?php echo $baseUrl; ?>/logout.php" class="m-0">
                                     <?php echo csrf_input(); ?>

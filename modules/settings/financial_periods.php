@@ -98,7 +98,87 @@ function fiscal_build_periods(int $fiscalYear, string $periodType, int $startMon
     return $periods;
 }
 
-function fiscal_sync_accounting_periods(PDO $pdo, int $tenantId, int $startMonth, string $periodType): int
+function fiscal_lock_ranges_for_period(int $fiscalYear, string $periodType, int $periodValue): array
+{
+    $periodType = fiscal_normalize_period_type($periodType);
+
+    $monthlyRange = [1, 12];
+    $quarterlyRange = [1, 4];
+    $semiRange = [1, 2];
+
+    if ($periodType === 'monthly') {
+        $month = max(1, min(12, $periodValue));
+        $monthlyRange = [$month, $month];
+        $quarter = (int) ceil($month / 3);
+        $quarterlyRange = [$quarter, $quarter];
+        $semi = $month <= 6 ? 1 : 2;
+        $semiRange = [$semi, $semi];
+    } elseif ($periodType === 'quarterly') {
+        $quarter = max(1, min(4, $periodValue));
+        $quarterlyRange = [$quarter, $quarter];
+        $monthStart = (($quarter - 1) * 3) + 1;
+        $monthlyRange = [$monthStart, $monthStart + 2];
+        $semi = $quarter <= 2 ? 1 : 2;
+        $semiRange = [$semi, $semi];
+    } elseif ($periodType === 'semi_annually') {
+        $half = max(1, min(2, $periodValue));
+        $semiRange = [$half, $half];
+        $monthlyRange = $half === 1 ? [1, 6] : [7, 12];
+        $quarterlyRange = $half === 1 ? [1, 2] : [3, 4];
+    }
+
+    return [
+        'fiscal_year' => $fiscalYear,
+        'monthly' => $monthlyRange,
+        'quarterly' => $quarterlyRange,
+        'semi_annually' => $semiRange,
+    ];
+}
+
+function fiscal_unlock_period_locks(PDO $pdo, int $tenantId, int $fiscalYear, string $periodType, int $periodValue, int $actorId): int
+{
+    if (!auth_table_exists($pdo, 'period_locks')) {
+        return 0;
+    }
+
+    $ranges = fiscal_lock_ranges_for_period($fiscalYear, $periodType, $periodValue);
+    $stmt = $pdo->prepare("
+        UPDATE period_locks
+        SET
+            is_locked = false,
+            unlock_requested_by = ?,
+            unlock_requested_at = NOW(),
+            unlock_approved_by = ?,
+            unlock_approved_at = NOW(),
+            unlock_reason = ?
+        WHERE tenant_id = ?
+          AND fiscal_year = ?
+          AND is_locked = true
+          AND (
+                period_type IN ('yearly', 'annually')
+             OR (period_type = 'semi_annually' AND period_value BETWEEN ? AND ?)
+             OR (period_type = 'quarterly' AND period_value BETWEEN ? AND ?)
+             OR (period_type = 'monthly' AND period_value BETWEEN ? AND ?)
+          )
+    ");
+    $stmt->execute([
+        $actorId,
+        $actorId,
+        'فتح/مزامنة فترة محاسبية من إعدادات السنة المالية',
+        $tenantId,
+        (int) $ranges['fiscal_year'],
+        (int) $ranges['semi_annually'][0],
+        (int) $ranges['semi_annually'][1],
+        (int) $ranges['quarterly'][0],
+        (int) $ranges['quarterly'][1],
+        (int) $ranges['monthly'][0],
+        (int) $ranges['monthly'][1],
+    ]);
+
+    return $stmt->rowCount();
+}
+
+function fiscal_sync_accounting_periods(PDO $pdo, int $tenantId, int $startMonth, string $periodType, int $actorId = 0): int
 {
     if (!auth_table_exists($pdo, 'accounting_periods')) {
         return -1;
@@ -135,6 +215,9 @@ function fiscal_sync_accounting_periods(PDO $pdo, int $tenantId, int $startMonth
                 $period['end'],
             ]);
             $affected += $stmt->rowCount();
+            if ($stmt->rowCount() > 0) {
+                fiscal_unlock_period_locks($pdo, $tenantId, $year, $periodType, (int) $period['value'], $actorId);
+            }
         }
     }
 
@@ -213,7 +296,7 @@ if (!auth_table_exists($pdo, 'institution_settings')) {
                     $updateStmt->execute($params);
                 }
 
-                $syncAffected = fiscal_sync_accounting_periods($pdo, $tenantId, $startMonth, $periodType);
+                $syncAffected = fiscal_sync_accounting_periods($pdo, $tenantId, $startMonth, $periodType, (int) ($_SESSION['user_id'] ?? 0));
                 $success_message = fiscal_text('\u062a\u0645 \u062d\u0641\u0638 \u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0627\u0644\u0633\u0646\u0629 \u0627\u0644\u0645\u0627\u0644\u064a\u0629 \u0648\u0627\u0644\u0641\u062a\u0631\u0627\u062a \u0628\u0646\u062c\u0627\u062d.');
                 if ($syncAffected >= 0) {
                     $success_message .= ' ' . fiscal_text('\u062a\u0645\u062a \u0645\u0632\u0627\u0645\u0646\u0629 \u0627\u0644\u0641\u062a\u0631\u0627\u062a \u062a\u0644\u0642\u0627\u0626\u064a\u0627.');
@@ -223,7 +306,7 @@ if (!auth_table_exists($pdo, 'institution_settings')) {
             if ($action === 'sync_periods') {
                 $periodType = fiscal_normalize_period_type((string) ($settings['accounting_period_type'] ?? 'monthly'));
                 $startMonth = max(1, min(12, (int) ($settings['fiscal_year_start_month'] ?? 1)));
-                $syncAffected = fiscal_sync_accounting_periods($pdo, $tenantId, $startMonth, $periodType);
+                $syncAffected = fiscal_sync_accounting_periods($pdo, $tenantId, $startMonth, $periodType, (int) ($_SESSION['user_id'] ?? 0));
                 if ($syncAffected < 0) {
                     throw new RuntimeException(fiscal_text('\u062c\u062f\u0648\u0644 accounting_periods \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f.'));
                 }
@@ -392,4 +475,3 @@ include '../../includes/header.php';
 </div>
 
 <?php include '../../includes/footer.php'; ?>
-

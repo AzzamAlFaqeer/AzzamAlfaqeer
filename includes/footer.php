@@ -5,7 +5,7 @@
                     <i class="fas fa-car-side" style="opacity:0.4;margin-inline-end:8px"></i>
                     <strong>Car Detailing System</strong>
                     <span class="footer-separator">•</span>
-                    <span>نظام متكامل لإدارة وتشغيل محلات التلميع</span>
+                    <span>نظام متكامل لإدارة وتشغيل محلات خدمات السيارات</span>
                 </div>
                 <small>&copy; <?php echo date('Y'); ?> جميع الحقوق محفوظة</small>
             </footer>

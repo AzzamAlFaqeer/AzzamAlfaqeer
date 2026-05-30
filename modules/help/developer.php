@@ -6,6 +6,42 @@ require_once '../../includes/functions.php';
 require_login();
 
 $page_title = 'معلومات المبرمج';
+$developerContact = [
+    'phone' => '0561279370',
+    'email' => 'eng.azzam0@gmail.com',
+];
+
+try {
+    if (
+        auth_table_exists($pdo, 'institution_settings')
+        && function_exists('tenant_column_exists')
+        && tenant_column_exists($pdo, 'institution_settings', 'developer_phone')
+        && tenant_column_exists($pdo, 'institution_settings', 'developer_email')
+    ) {
+        $tenantId = current_tenant_id();
+        $sql = 'SELECT developer_phone, developer_email FROM institution_settings';
+        $params = [];
+
+        if (tenant_column_exists($pdo, 'institution_settings', 'tenant_id')) {
+            $sql .= ' WHERE tenant_id = ?';
+            $params[] = $tenantId;
+        }
+
+        $sql .= ' ORDER BY id ASC LIMIT 1';
+        $stmt = $pdo->prepare($sql);
+        $stmt->execute($params);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        if (!empty($row['developer_phone'])) {
+            $developerContact['phone'] = (string) $row['developer_phone'];
+        }
+        if (!empty($row['developer_email'])) {
+            $developerContact['email'] = (string) $row['developer_email'];
+        }
+    }
+} catch (Throwable $e) {
+    // Keep safe defaults if the database schema is older or unavailable.
+}
 
 include '../../includes/header.php';
 ?>
@@ -40,9 +76,16 @@ include '../../includes/header.php';
                                 <div class="border rounded-4 p-4 h-100">
                                     <div class="text-muted mb-2">معلومات الدعم</div>
                                     <div class="fw-bold fs-4 mb-2">الدعم الفني المؤسسي</div>
-                                    <div class="text-muted mb-3">إذا احتجت تعديلًا أو تخصيصًا، راجع جهة إدارة النظام أو فريق الدعم الداخلي الخاص بالمؤسسة.</div>
-                                    <div class="alert alert-info mb-0">
-                                        هذا القسم تعريفي فقط ولا يعرض بيانات شخصية أو وسائل تواصل فردية.
+                                    <div class="text-muted mb-3">للتواصل بشأن التعديلات أو التطوير أو الدعم الفني، يمكن استخدام بيانات التواصل التالية:</div>
+                                    <div class="d-flex flex-column gap-3">
+                                        <div class="alert alert-success mb-0 d-flex align-items-center gap-2">
+                                            <i class="fas fa-phone-alt"></i>
+                                            <span dir="ltr"><?php echo htmlspecialchars($developerContact['phone'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                        </div>
+                                        <div class="alert alert-info mb-0 d-flex align-items-center gap-2">
+                                            <i class="fas fa-envelope"></i>
+                                            <span dir="ltr"><?php echo htmlspecialchars($developerContact['email'], ENT_QUOTES, 'UTF-8'); ?></span>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

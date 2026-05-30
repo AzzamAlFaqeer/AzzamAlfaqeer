@@ -10,8 +10,10 @@ $criticalFiles = [
     'includes/functions.php',
     'includes/auth.php',
     'includes/header.php',
+    'includes/encoding.php',
     'includes/report_print.php',
     'includes/business_logic.php',
+    'config/database.php',
     'scripts/auth_smoke_check.php',
     'scripts/accounting_smoke_check.php',
     'scripts/audit_context_smoke_check.php',
@@ -20,6 +22,8 @@ $criticalFiles = [
     'scripts/apply_audit_indexes.php',
     'login.php',
     'logout.php',
+    'super_admin/header.php',
+    'super_admin/notifications.php',
     'modules/invoices/pos.php',
     'modules/invoices/payment.php',
     'modules/invoices/reverse_payment.php',
@@ -55,6 +59,10 @@ function looksLikeMojibake(string $contents): bool
     return preg_match('/[طظâ€Â]{2,}/u', $contents) === 1;
 }
 
+$mojibakeCheckExclusions = [
+    'includes/encoding.php',
+];
+
 $failures = [];
 
 echo "Predeploy Check\n";
@@ -89,7 +97,7 @@ foreach ($criticalFiles as $relativePath) {
         echo "[UTF8 FAIL] {$relativePath}\n";
     }
 
-    if (looksLikeMojibake($contents)) {
+    if (!in_array($relativePath, $mojibakeCheckExclusions, true) && looksLikeMojibake($contents)) {
         $failures[] = $relativePath . ' (mojibake)';
         echo "[TEXT FAIL] {$relativePath}\n";
     }

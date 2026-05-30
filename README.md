@@ -1,241 +1,305 @@
-﻿# نظام إدارة محل التلميع
-
-نظام ويب لإدارة محل تلميع وتفصيل السيارات، مع دعم التشغيل اليومي والمخزون والمشتريات والرواتب والتقارير والقيود المحاسبية.
-
-## نظرة عامة
-
-النظام مبني باستخدام `PHP + MySQL + Bootstrap` ويعمل ضمن بيئة `XAMPP`.
-
-يدعم النظام حاليًا:
-
-- إدارة العملاء والسيارات
-- إدارة الخدمات والمنتجات
-- الفواتير ونقطة البيع
-- المشتريات والموردين
-- الصرف المخزني ومتابعة الاستهلاك
-- المصروفات والتحويلات الداخلية
-- الموظفين والسلف والغرامات والرواتب
-- المستخدمين والصلاحيات
-- التقارير التشغيلية والمحاسبية
-- القيود اليومية والعكس المحاسبي لبعض العمليات
-
-## الوحدات الرئيسية
-
-- `modules/customers`
-  إدارة العملاء، السيارات، تفاصيل العميل، وكشوف المتابعة.
-
-- `modules/invoices`
-  الفواتير، نقطة البيع، عرض الفاتورة، السداد، والطباعة.
-
-- `modules/products`
-  المنتجات، المخزون، أوامر الصرف المخزني، وتقارير الاستهلاك.
-
-- `modules/purchases`
-  إضافة مشتريات، عرض فواتير الشراء، والطباعة.
-
-- `modules/suppliers`
-  الموردون، تفاصيل المورد، والمدفوعات.
-
-- `modules/expenses`
-  إدارة المصروفات، وتحويل الكاش إلى الشبكة.
-
-- `modules/employees`
-  الموظفون، السلف والغرامات، وصرف الرواتب.
-
-- `modules/reports`
-  مركز التقارير، الإيرادات، الذمم، الأرباح والخسائر، الرواتب، كشوف الحساب، وقيود اليومية.
-
-- `modules/users`
-  إدارة المستخدمين، الصلاحيات، ربط المستخدم بموظف، وسجل التدقيق.
-
-- `modules/help`
-  دليل النظام الداخلي.
-
-## أهم الميزات الحالية
-
-### 1. الفواتير والمبيعات
-
-- تسجيل فاتورة خدمة أو فاتورة تحتوي خدمات ومنتجات
-- دعم الدفع `كاش` و`شبكة` و`آجل`
-- سداد الذمم لاحقًا
-- طباعة الفاتورة
-- إلغاء بعض الحركات بطريقة عكس محاسبي بدل الحذف المباشر
-
-### 2. المشتريات والمخزون
-
-- تسجيل شراء من المورد
-- تحديث المخزون الرئيسي تلقائيًا
-- الصرف المخزني إلى مخزن الاستهلاك
-- متابعة الكميات المتبقية والتنبيه عند انخفاض المخزون
-- طباعة فاتورة الشراء
-
-### 3. الموظفون والرواتب
-
-- إضافة وتعديل وحذف الموظف
-- تخزين رقم الهوية
-- تسجيل سلف وغرامات وخصومات
-- احتساب الرواتب والعمولات
-- خصم السلف والغرامات من المستحقop
-- تسجيل صرف الراتب وربطه بالمصروفات
-
-### 4. المحاسبة والقيود
-
-- إنشاء قيود يومية للحركات الأساسية
-- عرض القيد الأصلي والقيد العكسي
-- إلغاء بعض الحركات المالية بقيد عكسي
-- تقارير أرباح وخسائر
-- كشوف حساب للعملاء والموردين
-
-### 5. الصلاحيات والمستخدمون
-
-- إنشاء مستخدم جديد
-- تعديل البيانات وكلمات المرور
-- تفعيل أو تعطيل الحساب
-- تخصيص صلاحيات لكل وحدة
-- ربط المستخدم بموظف
-- سجل تدقيق للصلاحيات وعمليات الحساب
-
-## مركز التقارير
-
-يوجد داخل النظام صفحة: `modules/reports/index.php`
-
-وتضم:
-
-- تقرير الإيرادات
-- تقرير الذمم
-- تقرير الأرباح والخسائر
-- تقرير الرواتب والعمولات
-- كشوف الحساب
-- قيود اليومية
-
-كل تقرير أساسي يدعم:
-
-- فلاتر حسب التاريخ أو الفترة
-- عرض تفصيلي
-- صفحة طباعة مستقلة
-
-## دليل الاستخدام داخل النظام
-
-تمت إضافة دليل استخدام داخلي داخل:
-
-`modules/help/guide.php`
-
-وهو يشرح:
-
-- أقسام النظام
-- الدورات التشغيلية
-- أهم الصفحات
-- الملاحظات العملية للمدير والمحاسب
-
-## متطلبات التشغيل
-
-- `XAMPP` أو أي بيئة تدعم:
-  - Apache
-  - PHP 8.x
-  - MySQL / MariaDB
-
-## التثبيت
-
-### 1. نسخ المشروع
-
-ضع المشروع داخل:
-
-`c:\xamppnew\htdocs\car_detailing_system`
-
-أو داخل:
-
-`C:\xampp\htdocs\car_detailing_system`
-
-بحسب بيئة العمل لديك.
-
-### 2. إنشاء قاعدة البيانات
-
-أنشئ قاعدة باسم:
-
-`car_detailing_db`
-
-### 3. استيراد البنية الأساسية
-
-استورد الملف:
-
-`config/database.sql`
-
-> تحذير: هذا الملف مخصص للقاعدة الفارغة أو للتثبيت الجديد فقط.
-> يحتوي على أوامر `DROP TABLE` ويفقد جميع البيانات إذا تم تشغيله على قاعدة موجودة بالفعل.
-
-### 4. تطبيق التحديثات على قاعدة موجودة مسبقًا
-
-إذا كانت لديك قاعدة موجودة وتريد الحفاظ على البيانات، نفّذ:
-
-`config/database_update.sql`
-
-هذا الملف يحتوي على تحديثات تدريجية للميزات مثل:
-
-- الإلغاء والعكس المحاسبي
-- السلف والغرامات والرواتب
-- الصرف المخزني
-- تحويل الكاش للشبكة
-- المستخدمين والصلاحيات
-- سجلات التدقيق
-- تنظيف البيانات النظامية والترميز العربي القديم
-
-## بيانات الدخول الافتراضية
-
-راجع البيانات الافتراضية الموجودة في:
-
-`config/database.sql`
-
-ثم غيّر كلمة مرور المدير مباشرة بعد أول تسجيل دخول.
-
-## هيكل مهم داخل المشروع
-
-```text
-car_detailing_system/
-├── assets/
-├── config/
-│   ├── database.php
-│   ├── database.sql
-│   └── database_update.sql
-├── includes/
-│   ├── auth.php
-│   ├── business_logic.php
-│   ├── functions.php
-│   ├── header.php
-│   ├── footer.php
-│   ├── sidebar.php
-│   └── report_print.php
-├── modules/
-│   ├── customers/
-│   ├── employees/
-│   ├── expenses/
-│   ├── help/
-│   ├── invoices/
-│   ├── products/
-│   ├── purchases/
-│   ├── reports/
-│   ├── services/
-│   ├── suppliers/
-│   └── users/
-├── index.php
-├── login.php
-└── README.md
+# Car Services Operations & Accounting Management System
+
+A multi-tenant PHP/PostgreSQL web application for running car service businesses with Arabic-first operations, accounting, reporting, and administrative controls.
+
+This repository combines day-to-day shop workflows with financial controls such as accounting periods, annual closing, audit trails, and fixed asset depreciation. It is designed for small to mid-sized car care and service businesses that need operational speed without losing accounting discipline.
+
+## Highlights
+
+- Multi-tenant architecture with tenant bootstrap and platform-level supervision
+- Arabic UI for operational staff, accounting teams, and administrators
+- Sales, purchases, inventory, customers, suppliers, employees, and payroll
+- Financial periods, closing locks, annual closing workflows, and audit logs
+- Fixed assets with category-based depreciation policies
+- Printable operational and accounting reports
+- Optional React SPA frontend backed by the same PHP session authentication
+
+## Core Features
+
+### Operations
+
+- Customer and vehicle management
+- Service catalog and department setup
+- Product inventory and consumption stock tracking
+- Purchases, supplier balances, and stock movements
+- Sales invoices with cash, network, and credit scenarios
+- Customer collections and voucher flows
+
+### Finance & Accounting
+
+- Journal entries and accounting lines
+- Expense categories and operating expenses
+- Employee advances, penalties, salaries, and commissions
+- Financial periods with opening, closing, and lock management
+- Annual closing workflow with validation checkpoints
+- Fixed assets and monthly depreciation handling
+
+### Administration
+
+- Session-based authentication with remember-me tokens
+- Role and permission controls
+- Tenant-aware data isolation
+- Super admin tenant management
+- Activity, permission, and account audit trails
+- Backup tracking and reporting hooks
+
+## Technology Stack
+
+- Backend: PHP 8.x
+- Database: PostgreSQL
+- Frontend: Bootstrap-based server-rendered PHP views
+- Optional SPA: React 19 + Vite + Axios
+- Reporting: Dompdf, JasperStarter integration hooks
+- Runtime: XAMPP / Apache on Windows-friendly layout
+
+## Architecture Overview
+
+The application uses a modular monolith structure:
+
+- `config/` provides runtime configuration, schema files, and migration SQL
+- `includes/` contains shared auth, tenancy, accounting, printing, audit, and helper logic
+- `modules/` contains feature modules with mostly self-contained `index.php` entry points
+- `api/index.php` exposes a session-authenticated JSON API for the React frontend
+- `frontend/` contains the optional React SPA build
+- `super_admin/` contains platform management screens
+- `scripts/` contains migrations, smoke checks, and maintenance utilities
+
+Tenant isolation is enforced primarily through `tenant_id` scoping and session context resolution in `includes/tenant.php`.
+
+## Main Modules
+
+- `customers` - customers, vehicles, balances, follow-up
+- `services` - service catalog and pricing
+- `products` - products, stock, usage tracking
+- `purchases` - purchase invoices and stock inflow
+- `suppliers` - supplier master data and balances
+- `invoices` - sales invoices, payments, print flows
+- `expenses` - expense capture and internal cash/network movements
+- `employees` - employees, salaries, commissions, advances, penalties
+- `fixed-assets` - asset register, categories, depreciation
+- `reports` - operational and accounting reports
+- `settings` - institution setup, periods, system options
+- `platform` / `super_admin` - tenant administration and governance
+
+## Installation
+
+### 1. Clone the project
+
+```bash
+git clone <your-repo-url>
+cd car_detailing_system
 ```
 
-## ملاحظات مهمة
+### 2. Configure environment variables
 
-- بعض الميزات تعتمد على وجود آخر تحديثات قاعدة البيانات.
-- عند ظهور خطأ متعلق بعمود أو جدول مفقود، نفّذ `config/database_update.sql`.
-- تم تنظيف أجزاء كبيرة من الترميز العربي، لكن لو ظهرت بيانات قديمة مشوهة داخل قاعدة قديمة جدًا فشغّل تحديثات التنظيف الموجودة في ملف التحديث.
-- النظام يعتمد على الصلاحيات، لذلك قد تختلف القوائم الظاهرة بحسب المستخدم.
+Copy `.env.example` to `.env` and update the values:
 
-## اقتراحات تطوير مستقبلية
+```bash
+copy .env.example .env
+```
 
-- دفتر أستاذ تفصيلي لكل حساب
-- ميزان مراجعة
-- لوحة مؤشرات تنفيذية أعلى تفصيلًا
-- تقارير أداء الخدمات والموظفين
-- تصدير PDF/Excel للتقارير
+Required variables:
 
-## الترخيص
+- `DB_HOST`
+- `DB_PORT`
+- `DB_NAME`
+- `DB_USERNAME`
+- `DB_PASSWORD`
 
-هذا المشروع مخصص للاستخدام الداخلي أو التطوير الخاص بحسب احتياج الجهة المالكة.
+Optional variables:
+
+- `APP_DEBUG`
+- `DEEPSEEK_API_KEY`
+- `DEEPSEEK_MODEL`
+- `JASPERSTARTER_BIN`
+- `POWER_AUTOMATE_SEED_TOKEN`
+
+### 3. Install PHP dependencies
+
+```bash
+composer install
+```
+
+### 4. Prepare the database
+
+Create a PostgreSQL database, for example:
+
+```sql
+CREATE DATABASE car_detailing_db;
+```
+
+Import the unified schema snapshot:
+
+```text
+config/database.sql
+```
+
+Important: `config/database.sql` is now the single authoritative database file. It is generated to match the actual PostgreSQL database structure used by the application, and it drops/recreates objects, so do not run it on a live database you need to preserve.
+
+### 5. Build the optional React frontend
+
+```bash
+cd frontend
+npm install
+npm run build
+cd ..
+```
+
+### 6. Run the application
+
+Serve the project through Apache/XAMPP and open:
+
+```text
+http://localhost/car_detailing_system/login.php
+```
+
+Depending on your local setup, the path may include a custom port or alternate XAMPP root.
+
+## Authentication & Authorization
+
+- Session-based authentication
+- CSRF protection on form submissions
+- Remember-me tokens stored hashed in the database
+- Roles observed in the codebase:
+  - `super_admin`
+  - `admin`
+  - `accountant`
+  - `employee`
+- Module-level permission checks live in `includes/auth.php`
+
+## API Overview
+
+The repository includes a session-authenticated JSON API at:
+
+```text
+/api/index.php?action=<endpoint>
+```
+
+Current visible endpoints include:
+
+- `auth_status`
+- `dashboard`
+- `sidebar`
+- `customers`
+- `super_admin`
+- `annual_closing`
+- `financial_periods`
+- `settings`
+- `backup`
+- `platform_tenants`
+
+See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for details.
+
+## Database Overview
+
+The schema is PostgreSQL-first and organized around:
+
+- tenant and institution configuration
+- users, permissions, and audit
+- customers, cars, invoices, and payments
+- products, stock, purchases, and suppliers
+- expenses, payroll, and journal entries
+- accounting periods, annual closing, and locks
+- platform supervision and backup governance
+
+See [DATABASE_OVERVIEW.md](DATABASE_OVERVIEW.md) for a detailed breakdown.
+
+## Screenshots
+
+The repository includes a full screenshot set under `docs/screenshots/` to help reviewers understand the system visually.
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/screen-01.png" alt="System screenshot 01" width="100%"></td>
+    <td><img src="docs/screenshots/screen-02.png" alt="System screenshot 02" width="100%"></td>
+    <td><img src="docs/screenshots/screen-03.png" alt="System screenshot 03" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-04.png" alt="System screenshot 04" width="100%"></td>
+    <td><img src="docs/screenshots/screen-05.png" alt="System screenshot 05" width="100%"></td>
+    <td><img src="docs/screenshots/screen-06.png" alt="System screenshot 06" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-07.png" alt="System screenshot 07" width="100%"></td>
+    <td><img src="docs/screenshots/screen-08.png" alt="System screenshot 08" width="100%"></td>
+    <td><img src="docs/screenshots/screen-09.png" alt="System screenshot 09" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-10.png" alt="System screenshot 10" width="100%"></td>
+    <td><img src="docs/screenshots/screen-11.png" alt="System screenshot 11" width="100%"></td>
+    <td><img src="docs/screenshots/screen-12.png" alt="System screenshot 12" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-13.png" alt="System screenshot 13" width="100%"></td>
+    <td><img src="docs/screenshots/screen-14.png" alt="System screenshot 14" width="100%"></td>
+    <td><img src="docs/screenshots/screen-15.png" alt="System screenshot 15" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-16.png" alt="System screenshot 16" width="100%"></td>
+    <td><img src="docs/screenshots/screen-17.png" alt="System screenshot 17" width="100%"></td>
+    <td><img src="docs/screenshots/screen-18.png" alt="System screenshot 18" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-19.png" alt="System screenshot 19" width="100%"></td>
+    <td><img src="docs/screenshots/screen-20.png" alt="System screenshot 20" width="100%"></td>
+    <td><img src="docs/screenshots/screen-21.png" alt="System screenshot 21" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-22.png" alt="System screenshot 22" width="100%"></td>
+    <td><img src="docs/screenshots/screen-23.png" alt="System screenshot 23" width="100%"></td>
+    <td><img src="docs/screenshots/screen-24.png" alt="System screenshot 24" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-25.png" alt="System screenshot 25" width="100%"></td>
+    <td><img src="docs/screenshots/screen-26.png" alt="System screenshot 26" width="100%"></td>
+    <td><img src="docs/screenshots/screen-27.png" alt="System screenshot 27" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-28.png" alt="System screenshot 28" width="100%"></td>
+    <td><img src="docs/screenshots/screen-29.png" alt="System screenshot 29" width="100%"></td>
+    <td><img src="docs/screenshots/screen-30.png" alt="System screenshot 30" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-31.png" alt="System screenshot 31" width="100%"></td>
+    <td><img src="docs/screenshots/screen-32.png" alt="System screenshot 32" width="100%"></td>
+    <td><img src="docs/screenshots/screen-33.png" alt="System screenshot 33" width="100%"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/screen-34.png" alt="System screenshot 34" width="100%"></td>
+    <td><img src="docs/screenshots/screen-35.png" alt="System screenshot 35" width="100%"></td>
+    <td><img src="docs/screenshots/screen-36.png" alt="System screenshot 36" width="100%"></td>
+  </tr>
+</table>
+
+## Roadmap
+
+- Expand automated test coverage
+- Split the monolithic API controller into dedicated handlers
+- Improve environment bootstrap and deployment automation
+- Add API token or OAuth support for external integrations
+- Complete cleanup of historical utility and migration scripts
+- Add English UI support and richer public documentation
+
+## Contributing
+
+1. Fork the repository
+2. Create a feature branch
+3. Keep changes tenant-safe and UTF-8 clean
+4. Add or update smoke checks where possible
+5. Open a pull request with testing notes and screenshots when UI changes are involved
+
+## Repository Preparation Files
+
+This repository now includes:
+
+- [SECURITY_REPORT.md](SECURITY_REPORT.md)
+- [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)
+- [API_DOCUMENTATION.md](API_DOCUMENTATION.md)
+- [DATABASE_OVERVIEW.md](DATABASE_OVERVIEW.md)
+- [GITHUB_RELEASE_CHECKLIST.md](GITHUB_RELEASE_CHECKLIST.md)
+
+## License
+
+No license has been declared yet.
+
+Before publishing publicly, choose and add a license such as MIT, Apache-2.0, or GPL depending on your intended usage model.

@@ -28,6 +28,10 @@ function deepseek_chat(
     float $temperature = 0.7,
     int $maxTokens = 2048
 ): string {
+    if (!defined('DEEPSEEK_API_KEY') || trim((string) DEEPSEEK_API_KEY) === '') {
+        throw new Exception('DeepSeek API key is not configured. Set DEEPSEEK_API_KEY in the environment or .env file.');
+    }
+
     $model = $model ?: DEEPSEEK_DEFAULT_MODEL;
 
     $messages = [];

@@ -1,29 +1,78 @@
-# Temporary files
+# Environment and secrets
+.env
+.env.local
+.env.*.local
+
+# Composer / Node
+/vendor/
+/frontend/node_modules/
+/frontend/dist/
+
+# Runtime storage
+/storage/cache/*
+!/storage/cache/.gitkeep
+/storage/sessions/*
+!/storage/sessions/.gitkeep
+/storage/logs/*
+!/storage/logs/.gitkeep
+/storage/backups/
+/storage/selenium/
+/storage/_archived/
+
+# Generated reporting artifacts
+/reporting/output/
+/reporting/compiled/
+/reports/output/
+
+# Uploads and generated exports
+/uploads/
+*.pdf
+*.csv
+*.xlsx
+*.zip
+*.tar
+*.tar.gz
+*.sql.gz
+
+# Logs / temp / caches
+*.log
 *.tmp
 *.temp
-*_tmp
-temp_*
-tmp_*
+*.bak
+*.old
+*.orig
+*.cache
+tmp/
+temp/
+cache/
+logs/
+bootstrap/cache/
 
-# Cache
-storage/cache/*
-!storage/cache/.gitkeep
-
-# Sessions
-storage/sessions/*
-!storage/sessions/.gitkeep
-
-# Logs
-*.log
-logs/*
-
-# IDE
-.vscode/
+# IDE / OS
 .idea/
+.vscode/
+Thumbs.db
+Desktop.ini
+.DS_Store
 *.swp
 *.swo
 
-# Environment
-.env
-.env.local
-config/services.php
+# Local audit notes and throwaway helpers
+/annual_closing_report.txt
+/super_admin_update.md
+/aggressive_fix.php
+/check_print_mode.php
+/fix_all_encodings.php
+/fix_encoding.php
+/smart_fix.php
+/test_perm.php
+/test_render_audit.php
+/test_view.php
+
+# Python / test artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Optional local service overrides
+/config/services.local.php

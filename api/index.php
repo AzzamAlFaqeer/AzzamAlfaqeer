@@ -4,9 +4,15 @@
  * Handles all CRUD operations and data fetching for React SPA
  */
 header('Content-Type: application/json; charset=UTF-8');
-header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
 header('Access-Control-Allow-Headers: Content-Type, Authorization');
+
+$allowedOrigin = trim((string) (function_exists('app_env') ? app_env('APP_ALLOWED_ORIGIN', '') : getenv('APP_ALLOWED_ORIGIN')));
+$requestOrigin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
+if ($allowedOrigin !== '' && $requestOrigin !== '' && strcasecmp($allowedOrigin, $requestOrigin) === 0) {
+    header('Access-Control-Allow-Origin: ' . $allowedOrigin);
+    header('Vary: Origin');
+}
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
     http_response_code(200);
@@ -351,11 +357,6 @@ try {
                 } else {
                     jsonResponse(false, null, 'Invalid period action');
                 }
-            }
-            break;
-
-        default:
-                    jsonResponse(false, null, 'Unknown report type');
             }
             break;
 

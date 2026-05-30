@@ -493,7 +493,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     <i class="fas fa-car-side"></i>
                 </div>
                 <h1>Car Detailing System</h1>
-                <p>نظام متكامل لإدارة وتشغيل محلات التلميع</p>
+                <p>نظام متكامل لإدارة وتشغيل محلات خدمات السيارات</p>
             </div>
 
             <?php if ($error_message !== ''): ?>

@@ -255,7 +255,7 @@ if ($isPrintMode) {
                     <button type="submit" class="btn btn-primary">تحديث</button>
                 </div>
                 <div class="col-md-2 d-grid">
-                    <a class="btn btn-outline-success" href="<?= htmlspecialchars(report_print_url(['compact' => '1'])) ?>" target="_blank">طباعة (مضغوط)</a>
+                    <a class="btn btn-outline-success" href="<?= htmlspecialchars(report_print_url(['compact' => '1'])) ?>" target="_blank">طباعة مختصرة</a>
                 </div>
             </form>
         </div>

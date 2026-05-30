@@ -184,7 +184,6 @@ render_report_print_footer(true, ['compact' => true, 'show_toolbar' => false]);
             <div class="col-md-2"><label class="form-label">إلى</label><input type="date" class="form-control" name="date_to" value="<?php echo htmlspecialchars($dateTo); ?>"></div>
             <div class="col-md-1"><button type="submit" class="btn btn-primary w-100">تحديث</button></div>
             <div class="col-md-2"><a class="btn btn-primary w-100" href="<?php echo htmlspecialchars('jasper_report.php?type=daily&preset=' . urlencode($preset) . '&date=' . urlencode($date) . '&date_from=' . urlencode($dateFrom) . '&date_to=' . urlencode($dateTo)); ?>" target="_blank">طباعة</a></div>
-            <div class="col-md-2"><a class="btn btn-outline-secondary w-100" href="<?php echo htmlspecialchars(report_print_url()); ?>" target="_blank">طباعة تقليدي</a></div>
         </form>
         <div class="mt-3 text-muted">الفترة المعروضة: <?php echo htmlspecialchars($startDate); ?> إلى <?php echo htmlspecialchars($endDate); ?></div>
     </div></div>

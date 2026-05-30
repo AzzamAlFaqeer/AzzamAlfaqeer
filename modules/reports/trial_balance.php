@@ -176,9 +176,6 @@ render_report_print_footer(true, ['compact' => true, 'show_toolbar' => false]);
                 <div class="col-md-2">
                     <a class="btn btn-primary w-100" href="<?php echo htmlspecialchars('jasper_report.php?type=trial_balance&date_from=' . urlencode((string) $dateFrom) . '&date_to=' . urlencode((string) $dateTo)); ?>" target="_blank">طباعة</a>
                 </div>
-                <div class="col-md-2">
-                    <a class="btn btn-outline-secondary w-100" href="<?php echo htmlspecialchars(report_print_url()); ?>" target="_blank">طباعة تقليدي</a>
-                </div>
             </form>
         </div>
     </div>

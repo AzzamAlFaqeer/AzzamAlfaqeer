@@ -19,11 +19,27 @@ function fixed_assets_redirect_with_flash(string $message, array $query = []): v
     exit;
 }
 
+function fixed_asset_category_is_available(PDO $pdo, int $categoryId, int $tenantId): bool
+{
+    if ($categoryId <= 0 || !tenant_table_exists($pdo, 'fixed_asset_categories')) {
+        return false;
+    }
+
+    if (!table_has_tenant($pdo, 'fixed_asset_categories')) {
+        return true;
+    }
+
+    $stmt = $pdo->prepare('SELECT COUNT(*) FROM fixed_asset_categories WHERE id = ? AND is_active = 1 AND (tenant_id = ? OR tenant_id = 1)');
+    $stmt->execute([$categoryId, $tenantId]);
+    return (int) $stmt->fetchColumn() > 0;
+}
+
 $page_title = 'إدارة الأصول الثابتة';
 $tenantId = current_tenant_id();
 $userId = (int) ($_SESSION['user_id'] ?? 0);
-$success_message = '';
+$success_message = $_SESSION['success_message'] ?? '';
 $error_message = '';
+unset($_SESSION['success_message']);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_valid_csrf();
@@ -60,7 +76,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($purchaseCost < 0 || $salvageValue < 0) {
                 throw new InvalidArgumentException('قيم التكلفة والقيمة التخريدية يجب أن تكون موجبة.');
             }
-            if ($categoryId <= 0 || !entity_belongs_to_tenant($pdo, 'fixed_asset_categories', $categoryId, $tenantId)) {
+            if ($salvageValue > $purchaseCost) {
+                throw new InvalidArgumentException('القيمة التخريدية لا يمكن أن تكون أكبر من تكلفة الشراء.');
+            }
+            if (!fixed_asset_category_is_available($pdo, $categoryId, $tenantId)) {
                 throw new InvalidArgumentException('الفئة المحددة غير صالحة.');
             }
             if ($custodianId && !entity_belongs_to_tenant($pdo, 'employees', $custodianId, $tenantId)) {
@@ -219,13 +238,19 @@ try {
         $editAsset = $editStmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
 
-    $categoriesSql = 'SELECT id, name FROM fixed_asset_categories WHERE is_active = 1';
+    $categoriesSql = '
+        SELECT id, name, useful_life_months, depreciation_method, depreciation_rate,
+               account_code, accumulated_depreciation_account_code, depreciation_expense_account_code
+        FROM fixed_asset_categories
+        WHERE is_active = 1
+    ';
     $categoriesParams = [];
     if (table_has_tenant($pdo, 'fixed_asset_categories')) {
-        $categoriesSql .= ' AND tenant_id = ?';
+        $categoriesSql .= ' AND (tenant_id = ? OR tenant_id = 1)';
         $categoriesParams[] = $tenantId;
     }
-    $categoriesSql .= ' ORDER BY name ASC';
+    $categoriesSql .= ' ORDER BY CASE WHEN tenant_id = ? THEN 0 ELSE 1 END, name ASC';
+    $categoriesParams[] = $tenantId;
     $categoriesStmt = $pdo->prepare($categoriesSql);
     $categoriesStmt->execute($categoriesParams);
     $categories = $categoriesStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -269,9 +294,87 @@ try {
     $error_message = $error_message !== '' ? $error_message : $e->getMessage();
 }
 
+$monthlyPreview = estimate_fixed_asset_monthly_depreciation(
+    (float) ($editAsset['purchase_cost'] ?? 0),
+    (float) ($editAsset['salvage_value'] ?? 0),
+    (int) ($editAsset['useful_life_months'] ?? 60),
+    (string) ($editAsset['depreciation_method'] ?? 'straight_line'),
+    isset($editAsset['depreciation_rate']) && $editAsset['depreciation_rate'] !== '' ? (float) $editAsset['depreciation_rate'] : null
+);
+
 include '../../includes/header.php';
 ?>
+<style>
+    .fixed-assets-page {
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+    }
+
+    .fixed-assets-form-card {
+        border: 0;
+        box-shadow: var(--shadow-sm);
+    }
+
+    .fixed-assets-form-card .card-header,
+    .fixed-assets-list-card .card-header {
+        background: linear-gradient(180deg, var(--surface) 0%, var(--surface-alt) 100%);
+        border-bottom: 1px solid var(--line-soft);
+        font-weight: 800;
+    }
+
+    .fixed-assets-form-scroll {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .fixed-assets-form-actions {
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+        padding-top: 0.85rem;
+        margin-top: 0.5rem;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, var(--surface) 18%);
+    }
+
+    .fixed-assets-list-card {
+        border: 0;
+        box-shadow: var(--shadow-sm);
+    }
+
+    @media (min-width: 992px) {
+        .fixed-assets-layout {
+            align-items: flex-start;
+        }
+
+        .fixed-assets-form-col {
+            position: sticky;
+            top: 1rem;
+        }
+
+        .fixed-assets-form-card {
+            max-height: calc(100vh - 130px);
+            overflow: hidden;
+        }
+
+        .fixed-assets-form-card .card-body {
+            overflow-y: auto;
+            padding-bottom: 1.2rem;
+        }
+
+        .fixed-assets-form-card .card-body::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        .fixed-assets-form-card .card-body::-webkit-scrollbar-thumb {
+            background: rgba(90, 109, 181, 0.35);
+            border-radius: 999px;
+        }
+    }
+</style>
 <div class="container-fluid">
+    <div class="fixed-assets-page">
     <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
         <div>
             <h2 class="mb-1">إدارة الأصول الثابتة</h2>
@@ -279,18 +382,19 @@ include '../../includes/header.php';
         </div>
         <div class="d-flex gap-2 flex-wrap">
             <a class="btn btn-outline-primary" href="../reports/fixed_assets.php"><i class="fas fa-chart-column"></i> تقرير الأصول</a>
+            <a class="btn btn-outline-secondary" href="categories.php"><i class="fas fa-layer-group"></i> فئات الأصول</a>
         </div>
     </div>
 
     <?php if ($success_message): ?><div class="alert alert-success"><?php echo htmlspecialchars($success_message); ?></div><?php endif; ?>
     <?php if ($error_message): ?><div class="alert alert-danger"><?php echo htmlspecialchars($error_message); ?></div><?php endif; ?>
 
-    <div class="row">
-        <div class="col-lg-4 mb-4">
-            <div class="card h-100">
+    <div class="row fixed-assets-layout">
+        <div class="col-lg-4 mb-4 fixed-assets-form-col">
+            <div class="card h-100 fixed-assets-form-card">
                 <div class="card-header"><?php echo $editAsset ? 'تعديل أصل ثابت' : 'إضافة أصل ثابت جديد'; ?></div>
                 <div class="card-body">
-                    <form method="POST">
+                    <form method="POST" class="fixed-assets-form-scroll">
                         <?php echo csrf_input(); ?>
                         <input type="hidden" name="action" value="<?php echo $editAsset ? 'edit' : 'add'; ?>">
                         <input type="hidden" name="id" value="<?php echo (int) ($editAsset['id'] ?? 0); ?>">
@@ -307,15 +411,28 @@ include '../../includes/header.php';
                             <input type="text" class="form-control" name="asset_type" required value="<?php echo htmlspecialchars($editAsset['asset_type'] ?? 'equipment'); ?>">
                         </div>
                         <div class="mb-3">
-                            <label class="form-label">الفئة</label>
+                            <div class="d-flex justify-content-between align-items-center gap-2 mb-2 flex-wrap">
+                                <label class="form-label mb-0">الفئة</label>
+                                <a class="btn btn-sm btn-outline-secondary" href="categories.php">
+                                    <i class="fas fa-plus"></i>
+                                    <span>إدارة الفئات</span>
+                                </a>
+                            </div>
                             <select class="form-select" name="category_id" required>
                                 <option value="">اختر الفئة</option>
                                 <?php foreach ($categories as $category): ?>
-                                    <option value="<?php echo (int) $category['id']; ?>" <?php echo (int) ($editAsset['category_id'] ?? 0) === (int) $category['id'] ? 'selected' : ''; ?>>
+                                    <option
+                                        value="<?php echo (int) $category['id']; ?>"
+                                        data-life="<?php echo (int) ($category['useful_life_months'] ?? 60); ?>"
+                                        data-method="<?php echo htmlspecialchars((string) ($category['depreciation_method'] ?? 'straight_line')); ?>"
+                                        data-rate="<?php echo htmlspecialchars((string) ($category['depreciation_rate'] ?? '')); ?>"
+                                        <?php echo (int) ($editAsset['category_id'] ?? 0) === (int) $category['id'] ? 'selected' : ''; ?>
+                                    >
                                         <?php echo htmlspecialchars($category['name']); ?>
                                     </option>
                                 <?php endforeach; ?>
                             </select>
+                            <div class="form-text">الفئة تحدد افتراضيًا العمر الإنتاجي وطريقة الإهلاك والحسابات المحاسبية المرتبطة بالأصل.</div>
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
@@ -348,7 +465,15 @@ include '../../includes/header.php';
                             <div class="col-md-6 mb-3">
                                 <label class="form-label">نسبة الإهلاك</label>
                                 <input type="number" step="0.01" class="form-control" name="depreciation_rate" value="<?php echo htmlspecialchars((string) ($editAsset['depreciation_rate'] ?? '')); ?>">
+                                <div class="form-text">تستخدم عادة مع طريقة الرصيد المتناقص، ويمكن تركها فارغة مع القسط الثابت.</div>
                             </div>
+                        </div>
+                        <div class="alert alert-info d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <div class="fw-bold mb-1">معاينة القسط الشهري</div>
+                                <div class="small text-muted">حساب تقديري حسب التكلفة والقيمة التخريدية والعمر الإنتاجي وطريقة الإهلاك الحالية.</div>
+                            </div>
+                            <div class="fs-5 fw-bold" id="monthlyDepreciationPreview"><?php echo number_format($monthlyPreview, 2); ?></div>
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
@@ -385,7 +510,7 @@ include '../../includes/header.php';
                             <label class="form-label">ملاحظات</label>
                             <textarea class="form-control" name="notes" rows="3"><?php echo htmlspecialchars($editAsset['notes'] ?? ''); ?></textarea>
                         </div>
-                        <div class="d-flex gap-2">
+                        <div class="d-flex gap-2 flex-wrap fixed-assets-form-actions">
                             <button type="submit" class="btn btn-primary"><?php echo $editAsset ? 'حفظ التعديل' : 'إضافة الأصل'; ?></button>
                             <?php if ($editAsset): ?><a href="index.php" class="btn btn-outline-secondary">إلغاء</a><?php endif; ?>
                         </div>
@@ -395,7 +520,7 @@ include '../../includes/header.php';
         </div>
 
         <div class="col-lg-8 mb-4">
-            <div class="card">
+            <div class="card fixed-assets-list-card">
                 <div class="card-header d-flex justify-content-between align-items-center flex-wrap gap-2">
                     <span>قائمة الأصول الثابتة</span>
                     <span class="badge bg-light text-dark"><?php echo count($assets); ?> أصل</span>
@@ -451,5 +576,77 @@ include '../../includes/header.php';
             </div>
         </div>
     </div>
+    </div>
 </div>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    const categoryInput = document.querySelector('select[name="category_id"]');
+    const costInput = document.querySelector('input[name="purchase_cost"]');
+    const salvageInput = document.querySelector('input[name="salvage_value"]');
+    const lifeInput = document.querySelector('input[name="useful_life_months"]');
+    const methodInput = document.querySelector('select[name="depreciation_method"]');
+    const rateInput = document.querySelector('input[name="depreciation_rate"]');
+    const preview = document.getElementById('monthlyDepreciationPreview');
+    let categoryDefaultsApplied = <?php echo $editAsset ? 'true' : 'false'; ?>;
+
+    if (!categoryInput || !costInput || !salvageInput || !lifeInput || !methodInput || !rateInput || !preview) {
+        return;
+    }
+
+    const applyCategoryDefaults = function (force) {
+        const selectedOption = categoryInput.options[categoryInput.selectedIndex];
+        if (!selectedOption || !selectedOption.value) {
+            return;
+        }
+
+        if (categoryDefaultsApplied && !force) {
+            return;
+        }
+
+        if (selectedOption.dataset.life) {
+            lifeInput.value = selectedOption.dataset.life;
+        }
+        if (selectedOption.dataset.method) {
+            methodInput.value = selectedOption.dataset.method;
+        }
+        rateInput.value = selectedOption.dataset.rate || '';
+        categoryDefaultsApplied = true;
+    };
+
+    const updatePreview = function () {
+        const purchaseCost = Math.max(0, parseFloat(costInput.value || '0'));
+        const salvageValue = Math.max(0, parseFloat(salvageInput.value || '0'));
+        const usefulLifeMonths = Math.max(1, parseInt(lifeInput.value || '60', 10));
+        const method = methodInput.value || 'straight_line';
+        const rate = Math.max(0, parseFloat(rateInput.value || '0'));
+
+        let result = 0;
+
+        if (salvageValue <= purchaseCost) {
+            if (method === 'declining_balance') {
+                const effectiveRate = rate > 0 ? rate : ((100 / usefulLifeMonths) * 2);
+                result = (purchaseCost * (effectiveRate / 100)) / 12;
+                result = Math.min(result, Math.max(0, purchaseCost - salvageValue));
+            } else {
+                result = (purchaseCost - salvageValue) / usefulLifeMonths;
+            }
+        }
+
+        preview.textContent = Number.isFinite(result) ? result.toFixed(2) : '0.00';
+    };
+
+    categoryInput.addEventListener('change', function () {
+        applyCategoryDefaults(true);
+        updatePreview();
+    });
+
+    [costInput, salvageInput, lifeInput, methodInput, rateInput].forEach(function (element) {
+        element.addEventListener('input', updatePreview);
+        element.addEventListener('change', updatePreview);
+    });
+
+    applyCategoryDefaults(false);
+    updatePreview();
+});
+</script>
 <?php include '../../includes/footer.php'; ?>

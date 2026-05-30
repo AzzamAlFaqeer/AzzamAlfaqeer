@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 require_once __DIR__ . '/../config/database.php';
 
 if (!function_exists('log_super_admin_activity')) {
@@ -75,10 +75,10 @@ function create_platform_tenant(PDO $pdo, array $data, int $superAdminId): int
     $adminEmail = trim((string) ($data['admin_email'] ?? ''));
 
     if ($adminUsername === '') {
-        throw new InvalidArgumentException('ظٹط±ط¬ظ‰ ط¥ط¯ط®ط§ظ„ ط§ط³ظ… ط§ظ„ظ…ط³طھط®ط¯ظ… ظ„ظ„ظ…ط¯ظٹط±.');
+        throw new InvalidArgumentException('يرجى إدخال اسم المستخدم للمدير.');
     }
     if (strlen($adminPassword) < 8) {
-        throw new InvalidArgumentException('ظƒظ„ظ…ط© ظ…ط±ظˆط± ط§ظ„ظ…ط¯ظٹط± ظٹط¬ط¨ ط£ظ„ط§ طھظ‚ظ„ ط¹ظ† 8 ط£ط­ط±ظپ.');
+        throw new InvalidArgumentException('كلمة مرور المدير يجب ألا تقل عن 8 أحرف.');
     }
 
     try {
@@ -124,7 +124,7 @@ function create_platform_tenant(PDO $pdo, array $data, int $superAdminId): int
             $tenantId,
             $adminUsername,
             password_hash($adminPassword, PASSWORD_DEFAULT),
-            $adminFullName !== '' ? $adminFullName : 'ظ…ط¯ظٹط± ط§ظ„ظ†ط¸ط§ظ…',
+            $adminFullName !== '' ? $adminFullName : 'مدير النظام',
             $adminEmail !== '' ? $adminEmail : null,
             'admin',
         ]);
@@ -143,7 +143,7 @@ function create_platform_tenant(PDO $pdo, array $data, int $superAdminId): int
         'tenant',
         $tenantId,
         $data['name'],
-        'طھظ… ط¥ظ†ط´ط§ط، ظ…ط¤ط³ط³ط© ط¬ط¯ظٹط¯ط© ظ…ط¹ ظ…ط¯ظٹط±: ' . $adminUsername,
+        'تم إنشاء مؤسسة جديدة مع مدير: ' . $adminUsername,
         null,
         $data
     );
@@ -205,7 +205,7 @@ function initialize_platform_tenant_defaults(PDO $pdo, int $tenantId, string $te
 
     $tenantName = trim($tenantName);
     if ($tenantName === '') {
-        $tenantName = 'ظ…ط¤ط³ط³ط© ط¬ط¯ظٹط¯ط©';
+        $tenantName = 'مؤسسة جديدة';
     }
 
     if (platform_table_exists($pdo, 'institution_settings') && platform_column_exists($pdo, 'institution_settings', 'tenant_id')) {
@@ -251,10 +251,10 @@ function initialize_platform_tenant_defaults(PDO $pdo, int $tenantId, string $te
 
     if (platform_table_exists($pdo, 'expense_categories') && platform_column_exists($pdo, 'expense_categories', 'tenant_id')) {
         $defaultExpenseCategories = [
-            ['ط¥ظٹط¬ط§ط±', 'Rent', 'ظ…طµط§ط±ظٹظپ ط§ظ„ط¥ظٹط¬ط§ط±'],
-            ['ط±ظˆط§طھط¨', 'Salaries', 'ظ…طµط§ط±ظٹظپ ط§ظ„ط±ظˆط§طھط¨ ظˆط§ظ„ط£ط¬ظˆط±'],
-            ['طھط´ط؛ظٹظ„', 'Operations', 'ظ…طµط§ط±ظٹظپ طھط´ط؛ظٹظ„ظٹط© ط¹ط§ظ…ط©'],
-            ['ط£ط®ط±ظ‰', 'Other', 'ظ…طµط§ط±ظٹظپ ط£ط®ط±ظ‰ ظ…طھظ†ظˆط¹ط©'],
+            ['إيجار', 'Rent', 'مصاريف الإيجار'],
+            ['رواتب', 'Salaries', 'مصاريف الرواتب والأجور'],
+            ['تشغيل', 'Operations', 'مصاريف تشغيلية عامة'],
+            ['ط£ط®ط±ظ‰', 'Other', 'مصاريف أخرى متنوعة'],
         ];
         $stmt = $pdo->prepare("
             INSERT INTO expense_categories (tenant_id, name, name_en, description)
@@ -269,7 +269,7 @@ function initialize_platform_tenant_defaults(PDO $pdo, int $tenantId, string $te
     if (platform_table_exists($pdo, 'departments') && platform_column_exists($pdo, 'departments', 'tenant_id')) {
         $stmt = $pdo->prepare("
             INSERT INTO departments (tenant_id, name, name_en, description)
-            VALUES (?, 'ط§ظ„ط®ط¯ظ…ط§طھ ط§ظ„ط¹ط§ظ…ط©', 'General Services', 'ظ‚ط³ظ… ط§ظپطھط±ط§ط¶ظٹ ظ„ظ„ط®ط¯ظ…ط§طھ')
+            VALUES (?, 'الخدمات العامة', 'General Services', 'قسم افتراضي للخدمات')
             ON CONFLICT DO NOTHING
         ");
         $stmt->execute([$tenantId]);
@@ -358,13 +358,20 @@ function get_all_platform_tenants(PDO $pdo, ?string $status = null, int $limit =
     $params = [];
 
     if ($status !== null) {
-        $sql .= " WHERE status = ?";
-        $params[] = $status;
+        if ($status === 'expiring') {
+            $sql .= " WHERE status = 'active' AND subscription_end IS NOT NULL AND subscription_end BETWEEN CURRENT_DATE AND (CURRENT_DATE + INTERVAL '30 days')";
+        } else {
+            $sql .= " WHERE status = ?";
+            $params[] = $status;
+        }
     }
 
-    $sql .= " ORDER BY created_at DESC LIMIT ? OFFSET ?";
-    $params[] = $limit;
-    $params[] = $offset;
+    $sql .= " ORDER BY created_at DESC";
+    if ($limit > 0) {
+        $sql .= " LIMIT ? OFFSET ?";
+        $params[] = $limit;
+        $params[] = $offset;
+    }
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
@@ -423,7 +430,7 @@ function update_platform_tenant(PDO $pdo, int $tenantId, array $data, int $super
         'tenant',
         $tenantId,
         $oldTenant['name'] ?? 'Unknown',
-        'طھظ… طھط­ط¯ظٹط« ط¨ظٹط§ظ†ط§طھ ط§ظ„ظ…ط¤ط³ط³ط©',
+        'تم تحديث بيانات المؤسسة',
         $oldTenant,
         $newTenant
     );
@@ -487,7 +494,7 @@ function delete_platform_tenant(PDO $pdo, int $tenantId, int $superAdminId): boo
         'tenant',
         $tenantId,
         $tenant['name'],
-        'طھظ… ط­ط°ظپ ط§ظ„ظ…ط¤ط³ط³ط© ظˆط¬ظ…ظٹط¹ ط¨ظٹط§ظ†ط§طھظ‡ط§',
+        'تم حذف المؤسسة وجميع بياناتها',
         $tenant,
         null
     );
@@ -669,7 +676,7 @@ function suspend_platform_user(PDO $pdo, int $userId, int $superAdminId): bool
                 'user',
                 $userId,
                 $user['username'],
-                'طھظ… طھط¹ظ„ظٹظ‚ ط§ظ„ظ…ط³طھط®ط¯ظ…',
+                'تم تعليق المستخدم',
                 ['is_active' => 1],
                 ['is_active' => 0]
             );
@@ -695,7 +702,7 @@ function delete_platform_user(PDO $pdo, int $userId, int $superAdminId): bool
             'user',
             $userId,
             $user['username'],
-            'طھظ… ط­ط°ظپ ط§ظ„ظ…ط³طھط®ط¯ظ…',
+            'تم حذف المستخدم',
             $user,
             null
         );

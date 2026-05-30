@@ -123,7 +123,7 @@ function annual_closing_build_periods_for_year(int $fiscalYear, string $periodTy
             $endDate = date('Y-m-t', strtotime($startDate));
             $periods[] = [
                 'period_value' => $i + 1,
-                'period_name' => sprintf('ظپطھط±ط© ط´ظ‡ط± %02d/%04d', $sm, $sy),
+                'period_name' => sprintf('فترة شهر %02d/%04d', $sm, $sy),
                 'start_date' => $startDate,
                 'end_date' => $endDate,
             ];
@@ -132,7 +132,7 @@ function annual_closing_build_periods_for_year(int $fiscalYear, string $periodTy
     }
 
     if ($periodType === 'quarterly') {
-        $quarterNames = [1 => 'ط§ظ„ط±ط¨ط¹ ط§ظ„ط£ظˆظ„', 2 => 'ط§ظ„ط±ط¨ط¹ ط§ظ„ط«ط§ظ†ظٹ', 3 => 'ط§ظ„ط±ط¨ط¹ ط§ظ„ط«ط§ظ„ط«', 4 => 'ط§ظ„ط±ط¨ط¹ ط§ظ„ط±ط§ط¨ط¹'];
+        $quarterNames = [1 => 'الربع الأول', 2 => 'الربع الثاني', 3 => 'الربع الثالث', 4 => 'الربع الرابع'];
         for ($q = 1; $q <= 4; $q++) {
             $startOffset = ($q - 1) * 3;
             $endOffset = $startOffset + 2;
@@ -151,7 +151,7 @@ function annual_closing_build_periods_for_year(int $fiscalYear, string $periodTy
     }
 
     if ($periodType === 'semi_annually') {
-        $halfNames = [1 => 'ط§ظ„ظ†طµظپ ط§ظ„ط£ظˆظ„', 2 => 'ط§ظ„ظ†طµظپ ط§ظ„ط«ط§ظ†ظٹ'];
+        $halfNames = [1 => 'النصف الأول', 2 => 'النصف الثاني'];
         for ($h = 1; $h <= 2; $h++) {
             $startOffset = ($h - 1) * 6;
             $endOffset = $startOffset + 5;
@@ -173,7 +173,7 @@ function annual_closing_build_periods_for_year(int $fiscalYear, string $periodTy
     [$ey, $em] = $monthYearAtOffset(11);
     $periods[] = [
         'period_value' => 1,
-        'period_name' => 'ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© ' . $fiscalYear,
+        'period_name' => 'السنة المالية ' . $fiscalYear,
         'start_date' => sprintf('%04d-%02d-01', $sy, $sm),
         'end_date' => date('Y-m-t', strtotime(sprintf('%04d-%02d-01', $ey, $em))),
     ];
@@ -294,7 +294,7 @@ function annual_closing_create_opening_entry(PDO $pdo, int $tenantId, int $fisca
     $lockStmt->execute([$tenantId, $nextFiscalYear]);
     $nextYearLocked = $lockStmt->fetchColumn();
     if ($nextYearLocked === 't' || $nextYearLocked === true) {
-        throw new RuntimeException("ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© {$nextFiscalYear} ظ…ظ‚ظپظ„ط© ظˆظ„ط§ ظٹظ…ظƒظ† طھط±ط­ظٹظ„ ط§ظ„ط£ط±طµط¯ط© ط§ظ„ط§ظپطھطھط§ط­ظٹط©.");
+        throw new RuntimeException("السنة المالية {$nextFiscalYear} مقفلة ولا يمكن ترحيل الأرصدة الافتتاحية.");
     }
 
     $balancesStmt = $pdo->prepare("
@@ -332,7 +332,7 @@ function annual_closing_create_opening_entry(PDO $pdo, int $tenantId, int $fisca
             'account_id' => (int) $row['account_id'],
             'account_code' => (string) $row['account_code'],
             'account_name' => (string) $row['account_name'],
-            'line_description' => 'ط±طµظٹط¯ ط§ظپطھطھط§ط­ظٹ ظ…ط±ط­ظ„',
+            'line_description' => 'رصيد افتتاحي مرحل',
             'debit' => $debit,
             'credit' => $credit,
         ];
@@ -352,10 +352,10 @@ function annual_closing_create_opening_entry(PDO $pdo, int $tenantId, int $fisca
     }
 
     if (abs($totalDebit - $totalCredit) >= 0.01) {
-        throw new RuntimeException('ظپط´ظ„ طھط±ط­ظٹظ„ ط§ظ„ط£ط±طµط¯ط© ط§ظ„ط§ظپطھطھط§ط­ظٹط©: ط§ظ„ط±طµظٹط¯ ط§ظ„ط§ظپطھطھط§ط­ظٹ ط؛ظٹط± ظ…طھظˆط§ط²ظ†.');
+        throw new RuntimeException('فشل ترحيل الأرصدة الافتتاحية: الرصيد الافتتاحي غير متوازن.');
     }
 
-    $description = "طھط±ط­ظٹظ„ ط£ط±طµط¯ط© ط§ظپطھطھط§ط­ظٹط© ظ„ظ„ط³ظ†ط© {$nextFiscalYear} ظ…ظ† ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ط© {$fiscalYear}";
+    $description = "ترحيل أرصدة افتتاحية للسنة {$nextFiscalYear} من إقفال السنة {$fiscalYear}";
     $entryDate = $nextBounds['start_date'] . ' 00:00:00';
     $entryStmt = $pdo->prepare("
         INSERT INTO journal_entries
@@ -416,7 +416,7 @@ function annual_closing_reverse_entry(PDO $pdo, int $tenantId, int $sourceEntryI
     $stmt->execute([$tenantId, $sourceEntryId]);
     $sourceLines = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if (!$sourceLines) {
-        throw new RuntimeException("ظ„ط§ طھظˆط¬ط¯ ط³ط·ظˆط± ظ„ظ„ظ‚ظٹط¯ ط±ظ‚ظ… {$sourceEntryId}.");
+        throw new RuntimeException("لا توجد سطور للقيد رقم {$sourceEntryId}.");
     }
 
     $reverseStmt = $pdo->prepare("
@@ -427,7 +427,7 @@ function annual_closing_reverse_entry(PDO $pdo, int $tenantId, int $sourceEntryI
     ");
     $reverseStmt->execute([
         $tenantId,
-        $description . ' - ط§ظ„ط³ط¨ط¨: ' . $reason,
+        $description . ' - السبب: ' . $reason,
         annual_closing_created_by_user_id(),
         $sourceEntryId
     ]);
@@ -449,7 +449,7 @@ function annual_closing_reverse_entry(PDO $pdo, int $tenantId, int $sourceEntryI
             $tenantId,
             $reverseEntryId,
             (int) $line['account_id'],
-            'ط¹ظƒط³: ' . (string) ($line['line_description'] ?? ''),
+            'عكس: ' . (string) ($line['line_description'] ?? ''),
             $reverseDebit,
             $reverseCredit
         ]);
@@ -501,7 +501,7 @@ function annual_closing_generate_opening_comparison(PDO $pdo, int $tenantId, int
     if ($openingEntryId <= 0) {
         return [
             'available' => false,
-            'message' => 'ظ„ط§ ظٹظˆط¬ط¯ ظ‚ظٹط¯ ط§ظپطھطھط§ط­ظٹ ظ…ط±طھط¨ط· ط¨ظ‡ط°ظ‡ ط§ظ„ط¯ظپط¹ط©.',
+            'message' => 'لا يوجد قيد افتتاحي مرتبط بهذه الدفعة.',
             'totals' => ['closing' => 0.0, 'opening' => 0.0, 'difference' => 0.0],
             'rows' => [],
         ];
@@ -730,7 +730,7 @@ return $result;
 function annual_closing_close_cost_centers(PDO $pdo, int $tenantId, int $fiscalYear, int $batchId): array
 {
     if (!annual_closing_table_exists($pdo, 'cost_centers')) {
-        return ['closed' => 0, 'entries' => [], 'message' => 'ط¬ط¯ظˆظ„ ظ…ط±ط§ظƒط² ط§ظ„طھظƒظ„ظپط© ط؛ظٹط± ظ…ظˆط¬ظˆط¯'];
+        return ['closed' => 0, 'entries' => [], 'message' => 'جدول مراكز التكلفة غير موجود'];
     }
 
     $bounds = annual_closing_get_fiscal_bounds($pdo, $tenantId, $fiscalYear);
@@ -763,7 +763,7 @@ function annual_closing_close_cost_centers(PDO $pdo, int $tenantId, int $fiscalY
     $costCenters = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     if (empty($costCenters)) {
-        return ['closed' => 0, 'entries' => [], 'message' => 'ظ„ط§ طھظˆط¬ط¯ ظ…ط±ط§ظƒط² طھظƒظ„ظپط© ط¨ط£ط±طµط¯ط©'];
+        return ['closed' => 0, 'entries' => [], 'message' => 'لا توجد مراكز تكلفة بأرصدة'];
     }
 
     $stmt = $pdo->prepare("
@@ -776,7 +776,7 @@ function annual_closing_close_cost_centers(PDO $pdo, int $tenantId, int $fiscalY
     if (!$ccClosingAccountId) {
         $stmt = $pdo->prepare("
             INSERT INTO accounts (tenant_id, account_code, account_name, account_type, is_system)
-            VALUES (?, '4000', 'ط¥ظ‚ظپط§ظ„ ظ…ط±ط§ظƒط² ط§ظ„طھظƒظ„ظپط©', 'expense', 1) RETURNING id
+            VALUES (?, '4000', 'إقفال مراكز التكلفة', 'expense', 1) RETURNING id
         ");
         $stmt->execute([$tenantId]);
         $ccClosingAccountId = $stmt->fetchColumn();
@@ -807,11 +807,11 @@ function annual_closing_close_cost_centers(PDO $pdo, int $tenantId, int $fiscalY
     }
 
     if (empty($closedEntries)) {
-        return ['closed' => 0, 'entries' => [], 'message' => 'ظ„ط§ طھظˆط¬ط¯ ط£ط±طµط¯ط©éœ€è¦پè؟›è،Œ ط¥ظ‚ظپط§ظ„'];
+        return ['closed' => 0, 'entries' => [], 'message' => 'لا توجد أرصدة تحتاج لإقفال'];
     }
 
     if (abs($totalDebit - $totalCredit) >= 0.01) {
-        throw new RuntimeException('ظپط´ظ„ ط¥ظ‚ظپط§ظ„ ظ…ط±ط§ظƒط² ط§ظ„طھظƒظ„ظپط©: ط§ظ„ظ‚ظٹط¯ ط؛ظٹط± ظ…طھظˆط§ط²ظ†');
+        throw new RuntimeException('فشل إقفال مراكز التكلفة: القيد غير متوازن');
     }
 
     $entryDate = (new DateTimeImmutable($fiscalEndExclusive))
@@ -820,7 +820,7 @@ function annual_closing_close_cost_centers(PDO $pdo, int $tenantId, int $fiscalY
     $stmt = $pdo->prepare("
         INSERT INTO journal_entries
         (tenant_id, entry_date, reference_type, reference_id, description, total_debit, total_credit, created_by)
-        VALUES (?, ?, 'cost_center_closing', ?, 'ط¥ظ‚ظپط§ظ„ ظ…ط±ط§ظƒط² ط§ظ„طھظƒظ„ظپط© ظ„ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© ' || ?, ?, ?, ?)
+        VALUES (?, ?, 'cost_center_closing', ?, 'إقفال مراكز التكلفة للسنة المالية ' || ?, ?, ?, ?)
         RETURNING id
     ");
     $stmt->execute([
@@ -846,7 +846,7 @@ function annual_closing_close_cost_centers(PDO $pdo, int $tenantId, int $fiscalY
             $entryId,
             $ccClosingAccountId,
             $item['cost_center_id'],
-            'ط¥ظ‚ظپط§ظ„ ظ…ط±ظƒط² طھظƒظ„ظپط©: ' . $item['cost_center_name'],
+            'إقفال مركز تكلفة: ' . $item['cost_center_name'],
             $item['debit'],
             $item['credit']
         ]);
@@ -858,18 +858,18 @@ function annual_closing_close_cost_centers(PDO $pdo, int $tenantId, int $fiscalY
         'entry_id' => $entryId,
         'total_debit' => round($totalDebit, 2),
         'total_credit' => round($totalCredit, 2),
-        'message' => 'طھظ… ط¥ظ‚ظپط§ظ„ ' . count($closedEntries) . ' ظ…ط±ظƒط² طھظƒظ„ظپط© ط¨ظ†ط¬ط§ط­'
+        'message' => 'تم إقفال ' . count($closedEntries) . ' مركز تكلفة بنجاح'
     ];
 }
 
 function annual_closing_close_branches(PDO $pdo, int $tenantId, int $fiscalYear, int $batchId): array
 {
     if (!annual_closing_table_exists($pdo, 'branches')) {
-        return ['closed' => 0, 'entries' => [], 'message' => 'ط¬ط¯ظˆظ„ ط§ظ„ظپط±ظˆط¹ ط؛ظٹط± ظ…ظˆط¬ظˆط¯'];
+        return ['closed' => 0, 'entries' => [], 'message' => 'جدول الفروع غير موجود'];
     }
 
     if (!annual_closing_column_exists($pdo, 'journal_entry_lines', 'branch_id')) {
-        return ['closed' => 0, 'entries' => [], 'message' => 'ط¹ظ…ظˆط¯ branch_id ط؛ظٹط± ظ…ظˆط¬ظˆط¯ ظپظٹ ظ‚ظٹظˆط¯ ط§ظ„ظٹظˆظ…ظٹط©'];
+        return ['closed' => 0, 'entries' => [], 'message' => 'عمود branch_id غير موجود في قيود اليومية'];
     }
 
     $bounds = annual_closing_get_fiscal_bounds($pdo, $tenantId, $fiscalYear);
@@ -902,7 +902,7 @@ function annual_closing_close_branches(PDO $pdo, int $tenantId, int $fiscalYear,
     $branches = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
     if (empty($branches)) {
-        return ['closed' => 0, 'entries' => [], 'message' => 'ظ„ط§ طھظˆط¬ط¯ ظپط±ظˆط¹ ط¨ط£ط±طµط¯ط©'];
+        return ['closed' => 0, 'entries' => [], 'message' => 'لا توجد فروع بأرصدة'];
     }
 
     $stmt = $pdo->prepare("
@@ -915,7 +915,7 @@ function annual_closing_close_branches(PDO $pdo, int $tenantId, int $fiscalYear,
     if (!$branchClosingAccountId) {
         $stmt = $pdo->prepare("
             INSERT INTO accounts (tenant_id, account_code, account_name, account_type, is_system)
-            VALUES (?, '5000', 'ط¥ظ‚ظپط§ظ„ ط§ظ„ظپط±ظˆط¹', 'expense', 1) RETURNING id
+            VALUES (?, '5000', 'إقفال الفروع', 'expense', 1) RETURNING id
         ");
         $stmt->execute([$tenantId]);
         $branchClosingAccountId = $stmt->fetchColumn();
@@ -946,11 +946,11 @@ function annual_closing_close_branches(PDO $pdo, int $tenantId, int $fiscalYear,
     }
 
     if (empty($closedEntries)) {
-        return ['closed' => 0, 'entries' => [], 'message' => 'ظ„ط§ طھظˆط¬ط¯ ط£ط±طµط¯ط©éœ€è¦پè؟›è،Œ ط¥ظ‚ظپط§ظ„'];
+        return ['closed' => 0, 'entries' => [], 'message' => 'لا توجد أرصدة تحتاج لإقفال'];
     }
 
     if (abs($totalDebit - $totalCredit) >= 0.01) {
-        throw new RuntimeException('ظپط´ظ„ ط¥ظ‚ظپط§ظ„ ط§ظ„ظپط±ظˆط¹: ط§ظ„ظ‚ظٹط¯ ط؛ظٹط± ظ…طھظˆط§ط²ظ†');
+        throw new RuntimeException('فشل إقفال الفروع: القيد غير متوازن');
     }
 
     $entryDate = (new DateTimeImmutable($fiscalEndExclusive))
@@ -959,7 +959,7 @@ function annual_closing_close_branches(PDO $pdo, int $tenantId, int $fiscalYear,
     $stmt = $pdo->prepare("
         INSERT INTO journal_entries
         (tenant_id, entry_date, reference_type, reference_id, description, total_debit, total_credit, created_by)
-        VALUES (?, ?, 'branch_closing', ?, 'ط¥ظ‚ظپط§ظ„ ط§ظ„ظپط±ظˆط¹ ظ„ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© ' || ?, ?, ?, ?)
+        VALUES (?, ?, 'branch_closing', ?, 'إقفال الفروع للسنة المالية ' || ?, ?, ?, ?)
         RETURNING id
     ");
     $stmt->execute([
@@ -985,7 +985,7 @@ function annual_closing_close_branches(PDO $pdo, int $tenantId, int $fiscalYear,
             $entryId,
             $branchClosingAccountId,
             $item['branch_id'],
-            'ط¥ظ‚ظپط§ظ„ ظپط±ط¹: ' . $item['branch_name'],
+            'إقفال فرع: ' . $item['branch_name'],
             $item['debit'],
             $item['credit']
         ]);
@@ -997,7 +997,7 @@ function annual_closing_close_branches(PDO $pdo, int $tenantId, int $fiscalYear,
         'entry_id' => $entryId,
         'total_debit' => round($totalDebit, 2),
         'total_credit' => round($totalCredit, 2),
-        'message' => 'طھظ… ط¥ظ‚ظپط§ظ„ ' . count($closedEntries) . ' ظپط±ط¹ ط¨ظ†ط¬ط§ط­'
+        'message' => 'تم إقفال ' . count($closedEntries) . ' فرع بنجاح'
     ];
 }
 
@@ -1222,9 +1222,9 @@ function annual_closing_generate_unified_financial_reports(PDO $pdo, int $tenant
           AND (
             account_code LIKE '10%'
             OR account_name ILIKE '%cash%'
-            OR account_name ILIKE '%ظ†ظ‚ط¯%'
-            OR account_name ILIKE '%طµظ†ط¯ظˆظ‚%'
-            OR account_name ILIKE '%ط¨ظ†ظƒ%'
+            OR account_name ILIKE '%نقد%'
+            OR account_name ILIKE '%صندوق%'
+            OR account_name ILIKE '%بنك%'
           )
     ");
     $cashAccountsStmt->execute([$tenantId]);
@@ -1330,7 +1330,7 @@ function annual_closing_get_tenant_name(PDO $pdo, int $tenantId): string
 {
     $stmt = $pdo->prepare("SELECT name FROM tenants WHERE id = ?");
     $stmt->execute([$tenantId]);
-    return $stmt->fetchColumn() ?: 'ط؛ظٹط± ظ…ط¹ط±ظˆظپ';
+    return $stmt->fetchColumn() ?: 'غير معروف';
 }
 
 function annual_closing_get_latest_batch(PDO $pdo, int $tenantId, int $fiscalYear): ?array
@@ -1483,11 +1483,12 @@ function annual_closing_update_sample_review(PDO $pdo, int $reviewId, bool $isPa
 function annual_closing_create_post_close_tasks(PDO $pdo, int $batchId): array
 {
     $defaultTasks = [
-        ['post_close_backup', 'ظ†ط³ط®ط© ط§ط­طھظٹط§ط·ظٹط© ط¨ط¹ط¯ ط§ظ„ط¥ظ‚ظپط§ظ„', true],
-        ['test_copy', 'ط¥ظ†ط´ط§ط، ظ†ط³ط®ط© ط§ط®طھط¨ط§ط±', true],
-        ['sample_review', 'ظ…ط±ط§ط¬ط¹ط© ط§ظ„ط¹ظٹظ†ط§طھ', true],
-        ['uat', 'ط§ط®طھط¨ط§ط± ظ‚ط¨ظˆظ„ ط§ظ„ط£ط¹ظ…ط§ظ„ (UAT)', true],
-        ['final_approval', 'ط§ظ„ط§ط¹طھظ…ط§ط¯ ط§ظ„ظ†ظ‡ط§ط¦ظٹ ظ„ظ„ظ…ط­ط¶ط±', true],
+        ['post_close_backup', 'نسخة احتياطية بعد الإقفال', true],
+        ['test_copy', 'إنشاء نسخة اختبار', true],
+        ['restore_test', 'اختبار استعادة النسخة الاحتياطية', true],
+        ['sample_review', 'مراجعة العينات', true],
+        ['uat', 'اختبار قبول الأعمال (UAT)', true],
+        ['final_approval', 'الاعتماد النهائي للمحضر', true],
     ];
 
     $created = [];
@@ -1653,18 +1654,18 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
         $isBalanced = abs($diff) < 0.01;
 
         $results['checks'][] = [
-            'name' => 'ظپط­طµ طھظˆط§ط²ظ† ط§ظ„ظٹظˆظ…ظٹط©',
+            'name' => 'فحص توازن اليومية',
             'severity' => 'critical',
             'passed' => $isBalanced,
             'details' => [
-                'ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظ…ط¯ظٹظ†' => number_format($debit, 2),
-                'ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط¯ط§ط¦ظ†' => number_format($credit, 2),
-                'ط§ظ„ظپط±ظ‚' => number_format($diff, 2),
-                'ط¹ط¯ط¯ ط§ظ„ظ‚ظٹظˆط¯' => (int) ($totals['entry_count'] ?? 0),
+                'إجمالي المدين' => number_format($debit, 2),
+                'إجمالي الدائن' => number_format($credit, 2),
+                'الفرق' => number_format($diff, 2),
+                'عدد القيود' => (int) ($totals['entry_count'] ?? 0),
             ],
             'message' => $isBalanced
-                ? 'ط§ظ„ظٹظˆظ…ظٹط© ظ…طھظˆط§ط²ظ†ط© ط¨ط§ظ„ظƒط§ظ…ظ„'
-                : 'ط§ظ„ظٹظˆظ…ظٹط© ط؛ظٹط± ظ…طھظˆط§ط²ظ†ط© - ط§ظ„ظپط±ظ‚: ' . number_format($diff, 2),
+                ? 'اليومية متوازنة بالكامل'
+                : 'اليومية غير متوازنة - الفرق: ' . number_format($diff, 2),
         ];
 
         if (!$isBalanced) {
@@ -1688,14 +1689,14 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
         $unbalanced = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $results['checks'][] = [
-            'name' => 'ظپط­طµ ط§ظ„ظ‚ظٹظˆط¯ ط؛ظٹط± ط§ظ„ظ…طھظˆط§ط²ظ†ط©',
+            'name' => 'فحص القيود غير المتوازنة',
             'severity' => 'critical',
             'passed' => empty($unbalanced),
             'count' => count($unbalanced),
             'details' => $unbalanced,
             'message' => empty($unbalanced)
-                ? 'ط¬ظ…ظٹط¹ ط§ظ„ظ‚ظٹظˆط¯ ظ…طھظˆط§ط²ظ†ط©'
-                : 'ظٹظˆط¬ط¯ ' . count($unbalanced) . ' ظ‚ظٹط¯ ط؛ظٹط± ظ…طھظˆط§ط²ظ†',
+                ? 'جميع القيود متوازنة'
+                : 'يوجد ' . count($unbalanced) . ' قيد غير متوازن',
         ];
 
         if (!empty($unbalanced)) {
@@ -1715,7 +1716,7 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             }
             $stmt = $pdo->prepare($sql);
             $stmt->execute([$tenantId, $fiscalStart, $nextFiscalStart]);
-            $pendingChecks['ط§ظ„ظپظˆط§طھظٹط± ط؛ظٹط± ط§ظ„ظ…ظڈط±ط­ظ‘ظ„ط©'] = (int) $stmt->fetchColumn();
+            $pendingChecks['الفواتير غير المُرحّلة'] = (int) $stmt->fetchColumn();
         }
 
         if (annual_closing_table_exists($pdo, 'purchases')) {
@@ -1726,19 +1727,19 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             }
             $stmt = $pdo->prepare($sql);
             $stmt->execute([$tenantId, $fiscalStart, $nextFiscalStart]);
-            $pendingChecks['ط·ظ„ط¨ط§طھ ط§ظ„ط´ط±ط§ط، ط؛ظٹط± ط§ظ„ظ…ظڈط±ط­ظ‘ظ„ط©'] = (int) $stmt->fetchColumn();
+            $pendingChecks['طلبات الشراء غير المُرحّلة'] = (int) $stmt->fetchColumn();
         }
 
         $hasPending = array_sum($pendingChecks) > 0;
 
         $results['checks'][] = [
-            'name' => 'ظپط­طµ ط§ظ„ظ‚ظٹظˆط¯ ط§ظ„ظ…ط¹ظ„ظ‚ط©',
+            'name' => 'فحص القيود المعلقة',
             'severity' => 'warning',
             'passed' => !$hasPending,
             'details' => $pendingChecks,
             'message' => $hasPending
-                ? 'ظٹظˆط¬ط¯ ظ‚ظٹظˆط¯ ظ…ط¹ظ„ظ‚ط© طھط­طھط§ط¬ طھط±ط­ظٹظ„: ' . json_encode($pendingChecks, JSON_UNESCAPED_UNICODE)
-                : 'ظ„ط§ طھظˆط¬ط¯ ظ‚ظٹظˆط¯ ظ…ط¹ظ„ظ‚ط©',
+                ? 'يوجد قيود معلقة تحتاج ترحيل: ' . json_encode($pendingChecks, JSON_UNESCAPED_UNICODE)
+                : 'لا توجد قيود معلقة',
         ];
 
         if ($hasPending) {
@@ -1756,8 +1757,8 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             LEFT JOIN journal_entries je ON je.id = jel.journal_entry_id AND je.tenant_id = jel.tenant_id
             WHERE a.tenant_id = ? AND a.account_type = 'asset'
               AND (a.account_code LIKE '10%' OR a.account_code LIKE '11%'
-                   OR a.account_name ILIKE '%طµظ†ط¯ظˆظ‚%' OR a.account_name ILIKE '%ظ†ظ‚ط¯%'
-                   OR a.account_name ILIKE '%ط¨ظ†ظƒ%' OR a.account_name ILIKE '%cash%'
+                   OR a.account_name ILIKE '%صندوق%' OR a.account_name ILIKE '%نقد%'
+                   OR a.account_name ILIKE '%بنك%' OR a.account_name ILIKE '%cash%'
                    OR a.account_name ILIKE '%bank%')
             GROUP BY a.id, a.account_code, a.account_name, a.account_type
         ");
@@ -1770,15 +1771,15 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
         }
 
         $results['checks'][] = [
-            'name' => 'ظپط­طµ ط£ط±طµط¯ط© ط§ظ„طµظ†ط¯ظˆظ‚ ظˆط§ظ„ط¨ظ†ظˆظƒ',
+            'name' => 'فحص أرصدة الصندوق والبنوك',
             'severity' => 'info',
             'passed' => true,
             'details' => [
-                'ط¹ط¯ط¯ ط­ط³ط§ط¨ط§طھ ط§ظ„طµظ†ط¯ظˆظ‚/ط§ظ„ط¨ظ†ظƒ' => count($cashAccounts),
-                'ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط£ط±طµط¯ط© ط§ظ„ظ†ظ‚ط¯ظٹط©' => number_format($cashTotal, 2),
-                'ط§ظ„ط­ط³ط§ط¨ط§طھ' => $cashAccounts,
+                'عدد حسابات الصندوق/البنك' => count($cashAccounts),
+                'إجمالي الأرصدة النقدية' => number_format($cashTotal, 2),
+                'الحسابات' => $cashAccounts,
             ],
-            'message' => 'ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط£ط±طµط¯ط© ط§ظ„ظ†ظ‚ط¯ظٹط©: ' . number_format($cashTotal, 2),
+            'message' => 'إجمالي الأرصدة النقدية: ' . number_format($cashTotal, 2),
         ];
     };
 
@@ -1801,9 +1802,9 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             $stmt = $pdo->prepare($sql);
             $stmt->execute([$tenantId, $fiscalStart, $nextFiscalStart]);
             $customerData = $stmt->fetch(PDO::FETCH_ASSOC);
-            $agingData['ط§ظ„ط°ظ…ظ… ط§ظ„ظ…ط¯ظٹظ†ط© (ط§ظ„ط¹ظ…ظ„ط§ط،)'] = [
-                'ط§ظ„ط¹ط¯ط¯' => (int) ($customerData['customer_count'] ?? 0),
-                'ط§ظ„ط¥ط¬ظ…ط§ظ„ظٹ' => number_format((float) ($customerData['total_receivable'] ?? 0), 2),
+            $agingData['الذمم المدينة (العملاء)'] = [
+                'العدد' => (int) ($customerData['customer_count'] ?? 0),
+                'الإجمالي' => number_format((float) ($customerData['total_receivable'] ?? 0), 2),
             ];
         }
 
@@ -1823,18 +1824,18 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             $stmt = $pdo->prepare($sql);
             $stmt->execute([$tenantId, $fiscalStart, $nextFiscalStart]);
             $supplierData = $stmt->fetch(PDO::FETCH_ASSOC);
-            $agingData['ط§ظ„ط°ظ…ظ… ط§ظ„ط¯ط§ط¦ظ†ط© (ط§ظ„ظ…ظˆط±ط¯ظٹظ†)'] = [
-                'ط§ظ„ط¹ط¯ط¯' => (int) ($supplierData['supplier_count'] ?? 0),
-                'ط§ظ„ط¥ط¬ظ…ط§ظ„ظٹ' => number_format((float) ($supplierData['total_payable'] ?? 0), 2),
+            $agingData['الذمم الدائنة (الموردين)'] = [
+                'العدد' => (int) ($supplierData['supplier_count'] ?? 0),
+                'الإجمالي' => number_format((float) ($supplierData['total_payable'] ?? 0), 2),
             ];
         }
 
         $results['checks'][] = [
-            'name' => 'ظپط­طµ ط£ط±طµط¯ط© ط§ظ„ط¹ظ…ظ„ط§ط، ظˆط§ظ„ظ…ظˆط±ط¯ظٹظ†',
+            'name' => 'فحص أرصدة العملاء والموردين',
             'severity' => 'info',
             'passed' => true,
             'details' => $agingData,
-            'message' => 'طھظ… ط¬ظ„ط¨ ط£ط±طµط¯ط© ط§ظ„ط¹ظ…ظ„ط§ط، ظˆط§ظ„ظ…ظˆط±ط¯ظٹظ† ط¨ظ†ط¬ط§ط­',
+            'message' => 'تم جلب أرصدة العملاء والموردين بنجاح',
         ];
     };
 
@@ -1856,16 +1857,16 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
         $hasRevenue = $plAccountCount > 0;
 
         $results['checks'][] = [
-            'name' => 'ظپط­طµ ط§ظƒطھظ…ط§ظ„ ط§ظ„ط­ط³ط§ط¨ط§طھ',
+            'name' => 'فحص اكتمال الحسابات',
             'severity' => $hasRevenue ? 'info' : 'warning',
             'passed' => $hasRevenue,
             'details' => [
-                'ط­ط³ط§ط¨ط§طھ ط§ظ„ظ…ظٹط²ط§ظ†ظٹط©' => $balanceAccountCount,
-                'ط­ط³ط§ط¨ط§طھ ط§ظ„ط¥ظٹط±ط§ط¯ط§طھ/ط§ظ„ظ…طµط±ظˆظپط§طھ' => $plAccountCount,
+                'حسابات الميزانية' => $balanceAccountCount,
+                'حسابات الإيرادات/المصروفات' => $plAccountCount,
             ],
             'message' => $hasRevenue
-                ? 'ظٹظˆط¬ط¯ ' . $plAccountCount . ' ط­ط³ط§ط¨ ط¥ظٹط±ط§ط¯ط§طھ/ظ…طµط±ظˆظپط§طھ'
-                : 'طھط­ط°ظٹط±: ظ„ط§ طھظˆط¬ط¯ ط­ط³ط§ط¨ط§طھ ط¥ظٹط±ط§ط¯ط§طھ/ظ…طµط±ظˆظپط§طھ',
+                ? 'يوجد ' . $plAccountCount . ' حساب إيرادات/مصروفات'
+                : 'تحذير: لا توجد حسابات إيرادات/مصروفات',
         ];
 
         if (!$hasRevenue) {
@@ -1912,6 +1913,152 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
         }
     };
 
+    $checkFixedAssets = function() use ($pdo, $tenantId, $fiscalYear, &$results) {
+        $bounds = annual_closing_get_fiscal_bounds($pdo, $tenantId, $fiscalYear);
+        $stmt = $pdo->prepare("
+            SELECT COUNT(*) FROM accounts
+            WHERE tenant_id = ? AND account_type = 'asset'
+              AND (account_code LIKE '12%' OR account_code LIKE '13%'
+                   OR account_name ILIKE '%أصل ثابت%' OR account_name ILIKE '%معدات%'
+                   OR account_name ILIKE '%عقار%' OR account_name ILIKE '%سيارة%'
+                   OR account_name ILIKE '%أثاث%' OR account_name ILIKE '%fixed asset%'
+                   OR account_name ILIKE '%depreciation%' OR account_name ILIKE '%إهلاك%')
+        ");
+        $stmt->execute([$tenantId]);
+        $fixedAssetCount = (int) $stmt->fetchColumn();
+
+        $trackedAssetCount = 0;
+        $hasDepreciationEntries = false;
+        $missingClosingDepreciation = 0;
+        $unpostedDepreciationEntries = 0;
+        $closingMonth = substr((string) $bounds['end_date'], 0, 7);
+
+        if (annual_closing_table_exists($pdo, 'fixed_assets')) {
+            $stmt = $pdo->prepare("
+                SELECT COUNT(*)
+                FROM fixed_assets
+                WHERE tenant_id = ?
+                  AND is_active = 1
+                  AND purchase_date <= ?
+            ");
+            $stmt->execute([$tenantId, $bounds['end_date']]);
+            $trackedAssetCount = (int) $stmt->fetchColumn();
+        }
+
+        if (annual_closing_table_exists($pdo, 'depreciation_entries')) {
+            $stmt = $pdo->prepare("SELECT COUNT(*) FROM depreciation_entries WHERE tenant_id = ?");
+            $stmt->execute([$tenantId]);
+            $hasDepreciationEntries = (int) $stmt->fetchColumn() > 0;
+
+            $stmt = $pdo->prepare("
+                SELECT COUNT(*)
+                FROM depreciation_entries de
+                INNER JOIN fixed_assets fa ON fa.id = de.asset_id
+                WHERE de.tenant_id = ?
+                  AND fa.tenant_id = de.tenant_id
+                  AND COALESCE(de.is_posted, 0) <> 1
+                  AND de.entry_month >= ?
+                  AND de.entry_month <= ?
+            ");
+            $stmt->execute([$tenantId, substr((string) $bounds['start_date'], 0, 7), $closingMonth]);
+            $unpostedDepreciationEntries = (int) $stmt->fetchColumn();
+        }
+
+        if (annual_closing_table_exists($pdo, 'fixed_assets') && annual_closing_table_exists($pdo, 'depreciation_entries')) {
+            $stmt = $pdo->prepare("
+                SELECT COUNT(*)
+                FROM fixed_assets fa
+                WHERE fa.tenant_id = ?
+                  AND fa.is_active = 1
+                  AND COALESCE(fa.disposed, 0) = 0
+                  AND fa.purchase_date <= ?
+                  AND COALESCE(fa.net_book_value, 0) > COALESCE(fa.salvage_value, 0) + 0.01
+                  AND NOT EXISTS (
+                      SELECT 1
+                      FROM depreciation_entries de
+                      WHERE de.asset_id = fa.id
+                        AND de.tenant_id = fa.tenant_id
+                        AND de.entry_month = ?
+                        AND COALESCE(de.is_posted, 0) = 1
+                  )
+            ");
+            $stmt->execute([$tenantId, $bounds['end_date'], $closingMonth]);
+            $missingClosingDepreciation = (int) $stmt->fetchColumn();
+        }
+
+        $hasFixedAssetIssue = ($fixedAssetCount > 0 && !$hasDepreciationEntries)
+            || $missingClosingDepreciation > 0
+            || $unpostedDepreciationEntries > 0;
+
+        $results['checks'][] = [
+            'name' => 'فحص الأصول الثابتة والإهلاكات',
+            'severity' => $hasFixedAssetIssue ? 'warning' : 'info',
+            'passed' => !$hasFixedAssetIssue,
+            'details' => [
+                'حسابات أصول ثابتة موجودة' => $fixedAssetCount,
+                'أصول ثابتة مسجلة' => $trackedAssetCount,
+                'قيود إهلاك موجودة' => $hasDepreciationEntries ? 'نعم' : 'لا',
+                'أصول بلا إهلاك لشهر الإقفال' => $missingClosingDepreciation,
+                'قيود إهلاك غير مرحلة' => $unpostedDepreciationEntries,
+                'شهر الإقفال المتوقع' => $closingMonth,
+            ],
+            'message' => !$hasFixedAssetIssue
+                ? ($fixedAssetCount > 0 ? 'الأصول الثابتة مرتبطة بقيود إهلاك جاهزة للإقفال' : 'لا توجد أصول ثابتة في النظام')
+                : (
+                    ($fixedAssetCount > 0 && !$hasDepreciationEntries)
+                        ? 'يوجد أصول ثابتة أو حسابات أصول بدون قيود إهلاك مرحّلة.'
+                        : (($missingClosingDepreciation > 0 || $unpostedDepreciationEntries > 0)
+                            ? 'بعض الأصول تحتاج استكمال أو ترحيل الإهلاك قبل تنفيذ الإقفال السنوي.'
+                            : 'يرجى مراجعة تكامل الأصول الثابتة قبل الإقفال.')
+                ),
+        ];
+
+        if ($hasFixedAssetIssue) {
+            $results['warnings']++;
+        }
+    };
+
+    $checkSchemaSize = function() use ($pdo, $tenantId, &$results) {
+        $schemaSize = 0;
+        $tableCount = 0;
+        try {
+            $currentSchema = $pdo->query('SELECT current_schema()')->fetchColumn();
+            if ($currentSchema) {
+                $stmt = $pdo->prepare("
+                    SELECT COUNT(*) as table_count,
+                           COALESCE(SUM(pg_total_relation_size(quote_ident(table_schema) || '.' || quote_ident(table_name))), 0) as total_size
+                    FROM information_schema.tables
+                    WHERE table_schema = ? AND table_type = 'BASE TABLE'
+                ");
+                $stmt->execute([(string)$currentSchema]);
+                $schemaInfo = $stmt->fetch(PDO::FETCH_ASSOC);
+                $tableCount = (int)($schemaInfo['table_count'] ?? 0);
+                $schemaSize = (int)($schemaInfo['total_size'] ?? 0);
+            }
+        } catch (Exception $e) {
+        }
+
+        $sizeMB = round($schemaSize / (1024 * 1024), 2);
+        $needsAttention = $schemaSize > 500 * 1024 * 1024;
+
+        $results['checks'][] = [
+            'name' => 'فحص حجم السكيما قبل الاستنساخ',
+            'severity' => $needsAttention ? 'warning' : 'info',
+            'passed' => !$needsAttention,
+            'details' => [
+                'عدد الجداول' => $tableCount,
+                'حجم السكيما' => $sizeMB . ' MB',
+            ],
+            'message' => $needsAttention
+                ? "حجم السكيما كبير ($sizeMB MB) - قد يزيد وقت استنساخ السنة الجديدة"
+                : "حجم السكيما ($sizeMB MB) مناسب للاستنساخ",
+        ];
+
+        if ($needsAttention) {
+            $results['warnings']++;
+        }
+    };
+
     $checkJournalBalance();
     $checkUnbalancedEntries();
     $checkPendingEntries();
@@ -1919,11 +2066,14 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
     $checkCustomerSupplierBalances();
     $checkAccountCompleteness();
     $checkFiscalYearEntries();
+    $checkFixedAssets();
+    $checkSchemaSize();
 
     return $results;
 }
 
-$page_title = 'ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ';
+$baseUrl = '/car_detailing_system';
+$page_title = 'الإقفال السنوي';
 $success_message = '';
 $error_message = '';
 
@@ -1960,21 +2110,21 @@ try {
     $preValidation = annual_closing_run_pre_close_validation($pdo, $tenant_id, $fiscal_year);
     $_SESSION['pre_validation_result'] = $preValidation;
     if ($preValidation['passed']) {
-        $success_message = 'ظ†ط¬ط­ ظپط­طµ ظ…ط§ ظ‚ط¨ظ„ ط§ظ„ط¥ظ‚ظپط§ظ„ - ظ„ط§ طھظˆط¬ط¯ ظ…ط´ط§ظƒظ„ ط­ط±ط¬ط©.';
+        $success_message = 'نجح فحص ما قبل الإقفال - لا توجد مشاكل حرجة.';
     } else {
-        $error_message = 'ظپط´ظ„ ط§ظ„ظپط­طµ: ' . $preValidation['critical_issues'] . ' ظ…ط´ظƒظ„ط© ط­ط±ط¬ط© ظˆ' . $preValidation['warnings'] . ' طھط­ط°ظٹط±.';
+        $error_message = 'فشل الفحص: ' . $preValidation['critical_issues'] . ' مشكلة حرجة و' . $preValidation['warnings'] . ' تحذير.';
     }
     $action = 'list';
 }
 
 if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
         if (!annual_closing_can_insert_for_period($pdo, $tenant_id, $fiscal_year)) {
-            $error_message = 'ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© ظ…ظ‚ظپظ„ط© ظˆظ„ط§ ظٹظ…ظƒظ† طھظ†ظپظٹط° ط§ظ„ط¥ظ‚ظپط§ظ„.';
+            $error_message = 'السنة المالية مقفلة ولا يمكن تنفيذ الإقفال.';
         } else {
             $bounds = annual_closing_get_fiscal_bounds($pdo, $tenant_id, $fiscal_year);
             $dryRunResult = [
                 'status' => 'success',
-                'message' => 'طھظ… طھظ†ظپظٹط° Dry Run ط¨ظ†ط¬ط§ط­',
+                'message' => 'تم تنفيذ Dry Run بنجاح',
                 'total_revenue' => 0,
                 'total_expenses' => 0,
                 'net_profit' => 0,
@@ -2010,11 +2160,11 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
             $dryRunResult['opening_balances'] = array_values($openingBalances);
 
             if (!$dryRunResult['is_balanced']) {
-                $dryRunResult['warnings'][] = 'ط§ظ„ظٹظˆظ…ظٹط© ط؛ظٹط± ظ…طھظˆط§ط²ظ†ط© - ظٹط±ط¬ظ‰ ط§ظ„ظ…ط±ط§ط¬ط¹ط©';
+                $dryRunResult['warnings'][] = 'اليومية غير متوازنة - يرجى المراجعة';
             }
 
             if (count($revenueAccounts) === 0 && count($expenseAccounts) === 0) {
-                $dryRunResult['warnings'][] = 'ظ„ط§ طھظˆط¬ط¯ ط­ط³ط§ط¨ط§طھ ط¥ظٹط±ط§ط¯ط§طھ/ظ…طµط±ظˆظپط§طھ طھط­طھط§ط¬ ط¥ظ‚ظپط§ظ„ط§ظ‹ ظپظٹ ظ‡ط°ظ‡ ط§ظ„ط³ظ†ط©';
+                $dryRunResult['warnings'][] = 'لا توجد حسابات إيرادات/مصروفات تحتاج إقفالاً في هذه السنة';
             }
 
             $existingBatch = annual_closing_get_latest_batch($pdo, $tenant_id, $fiscal_year);
@@ -2044,10 +2194,10 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
             $stmt->execute([$batchId]);
 
             $steps = [
-                ['validate_period', 'ط§ظ„طھط­ظ‚ظ‚ ظ…ظ† ط§ظ„ظپطھط±ط©', 1],
-                ['check_journal_balances', 'ط§ظ„طھط­ظ‚ظ‚ ظ…ظ† طھظˆط§ط²ظ† ط§ظ„ظٹظˆظ…ظٹط©', 2],
-                ['calculate_balances', 'ط§ط­طھط³ط§ط¨ ط§ظ„ط£ط±طµط¯ط©', 3],
-                ['generate_entries', 'طھظˆظ„ظٹط¯ ظ‚ظٹظˆط¯ ط§ظ„ط¥ظ‚ظپط§ظ„', 4],
+                ['validate_period', 'التحقق من الفترة', 1],
+                ['check_journal_balances', 'التحقق من توازن اليومية', 2],
+                ['calculate_balances', 'احتساب الأرصدة', 3],
+                ['generate_entries', 'توليد قيود الإقفال', 4],
             ];
 
             foreach ($steps as $step) {
@@ -2059,26 +2209,26 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
             }
 
             $success_message = $existingBatch
-                ? "طھظ… طھط­ط¯ظٹط« ظ†طھظٹط¬ط© Dry Run ط¨ظ†ط¬ط§ط­ (ط§ظ„ظ…ط±ط¬ط¹: {$batchRef})"
-                : "طھظ… طھظ†ظپظٹط° Dry Run ط¨ظ†ط¬ط§ط­ - ط§ظ„ظ…ط±ط¬ط¹: {$batchRef}";
+                ? "تم تحديث نتيجة Dry Run بنجاح (المرجع: {$batchRef})"
+                : "تم تنفيذ Dry Run بنجاح - المرجع: {$batchRef}";
         }
     }
 
     if ($action === 'execute' && $tenant_id && $fiscal_year) {
         if (!annual_closing_can_insert_for_period($pdo, $tenant_id, $fiscal_year)) {
-            $error_message = 'ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© ظ…ظ‚ظپظ„ط© ظ…ط³ط¨ظ‚ط§ظ‹.';
+            $error_message = 'السنة المالية مقفلة سابقاً.';
         } else {
             $preValidation = annual_closing_run_pre_close_validation($pdo, $tenant_id, $fiscal_year);
             if (!(bool) ($preValidation['passed'] ?? false)) {
                 $_SESSION['pre_validation_result'] = $preValidation;
-                $error_message = 'ظپط´ظ„ ظپط­طµ ظ…ط§ ظ‚ط¨ظ„ ط§ظ„ط¥ظ‚ظپط§ظ„. ظ„ط§ ظٹظ…ظƒظ† ط§ظ„طھظ†ظپظٹط° ظ‚ط¨ظ„ ظ…ط¹ط§ظ„ط¬ط© ط§ظ„ظ…ط´ط§ظƒظ„ ط§ظ„ط­ط±ط¬ط©.';
+                $error_message = 'فشل فحص ما قبل الإقفال. لا يمكن التنفيذ قبل معالجة المشاكل الحرجة.';
                 $action = 'list';
             } else {
             $batchId = null;
             $batchUuid = '';
             $temporaryLockSet = false;
             try {
-                // ظ‚ظپظ„ ظ…ط¤ظ‚طھ ط£ط«ظ†ط§ط، ط§ظ„طھظ†ظپظٹط° ظ„ظ…ظ†ط¹ ط£ظٹ ط¥ط¯ط®ط§ظ„ط§طھ ظ…طھط²ط§ظ…ظ†ط© ط¹ظ„ظ‰ ظ†ظپط³ ط§ظ„ط³ظ†ط©.
+                // قفل مؤقت أثناء التنفيذ لمنع أي إدخالات متزامنة على نفس السنة.
                 $stmt = $pdo->prepare("
                     INSERT INTO period_locks
                     (tenant_id, period_type, period_value, fiscal_year, is_locked, locked_by, locked_at)
@@ -2093,7 +2243,7 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
 
                 $existingBatch = annual_closing_get_latest_batch($pdo, $tenant_id, $fiscal_year);
                 if ($existingBatch && in_array((string)($existingBatch['status'] ?? ''), ['executing', 'completed', 'approved'], true)) {
-                    throw new RuntimeException('طھظ… طھظ†ظپظٹط° ط§ظ„ط¥ظ‚ظپط§ظ„ ظ…ط³ط¨ظ‚ط§ظ‹ ظ„ظ‡ط°ظ‡ ط§ظ„ط³ظ†ط©.');
+                    throw new RuntimeException('تم تنفيذ الإقفال سابقاً لهذه السنة.');
                 }
 
                 if ($existingBatch) {
@@ -2151,7 +2301,7 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
                 if (!$retainedEarningsAccountId) {
                     $stmt = $pdo->prepare("
                         INSERT INTO accounts (tenant_id, account_code, account_name, account_type, is_system)
-                        VALUES (?, '3000', 'ط§ظ„ط£ط±ط¨ط§ط­ ط§ظ„ظ…ط¨ظ‚ط§ط©', 'equity', 1) RETURNING id
+                        VALUES (?, '3000', 'الأرباح المبقاة', 'equity', 1) RETURNING id
                     ");
                     $stmt->execute([$tenant_id]);
                     $retainedEarningsAccountId = $stmt->fetchColumn();
@@ -2163,7 +2313,7 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
                     VALUES (?, NOW(), ?, ?, ?, ?)
                     RETURNING id
                 ");
-                $description = "ط¥ظ‚ظپط§ظ„ ط³ظ†ظˆظٹ ظ„ظ„ط³ظ†ط© {$fiscal_year} - طµط§ظپظٹ ط§ظ„ط±ط¨ط­: " . number_format($netProfit, 2);
+                $description = "إقفال سنوي للسنة {$fiscal_year} - صافي الربح: " . number_format($netProfit, 2);
                 $totalDebit = 0;
                 $totalCredit = 0;
                 $stmt->execute([$tenant_id, $description, $totalDebit, $totalCredit, annual_closing_created_by_user_id()]);
@@ -2179,14 +2329,14 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
                     $lineDebit = 0.0;
                     $lineCredit = 0.0;
                     if ($accountType === 'revenue') {
-                        // ط§ظ„ط¥ظٹط±ط§ط¯ط§طھ ط·ط¨ظٹط¹طھظ‡ط§ ط¯ط§ط¦ظ†ط› ظپظٹ ط§ظ„ط±طµظٹط¯ ط§ظ„ط·ط¨ظٹط¹ظٹ ظٹظƒظˆظ† balance ط³ط§ظ„ط¨ط§ظ‹.
+                        // الإيرادات طبيعتها دائن؛ في الرصيد الطبيعي يكون balance سالباً.
                         if ($balance < 0) {
                             $lineDebit = abs($balance);
                         } elseif ($balance > 0) {
                             $lineCredit = $balance;
                         }
                     } else {
-                        // ط§ظ„ظ…طµط±ظˆظپط§طھ ط·ط¨ظٹط¹طھظ‡ط§ ظ…ط¯ظٹظ†ط› ظپظٹ ط§ظ„ط±طµظٹط¯ ط§ظ„ط·ط¨ظٹط¹ظٹ ظٹظƒظˆظ† balance ظ…ظˆط¬ط¨ط§ظ‹.
+                        // المصروفات طبيعتها مدين؛ في الرصيد الطبيعي يكون balance موجباً.
                         if ($balance > 0) {
                             $lineCredit = $balance;
                         } elseif ($balance < 0) {
@@ -2200,7 +2350,7 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
                             (tenant_id, journal_entry_id, account_id, line_description, debit, credit)
                             VALUES (?, ?, ?, ?, ?, ?)
                         ");
-                        $stmt->execute([$tenant_id, $entryId, $accountId, $accountType === 'revenue' ? "ط¥ظ‚ظپط§ظ„ ط¥ظٹط±ط§ط¯ط§طھ" : "ط¥ظ‚ظپط§ظ„ ظ…طµط±ظˆظپط§طھ", $lineDebit, $lineCredit]);
+                        $stmt->execute([$tenant_id, $entryId, $accountId, $accountType === 'revenue' ? "إقفال إيرادات" : "إقفال مصروفات", $lineDebit, $lineCredit]);
                         $entryDebit += $lineDebit;
                         $entryCredit += $lineCredit;
                     }
@@ -2212,14 +2362,14 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
                         $stmt = $pdo->prepare("
                             INSERT INTO journal_entry_lines
                             (tenant_id, journal_entry_id, account_id, line_description, debit, credit)
-                            VALUES (?, ?, ?, 'طھط±ط­ظٹظ„ طµط§ظپظٹ ط§ظ„ط±ط¨ط­', 0, ?)
+                            VALUES (?, ?, ?, 'ترحيل صافي الربح', 0, ?)
                         ");
                         $stmt->execute([$tenant_id, $entryId, $retainedEarningsAccountId, $profitBeforeRetained]);
                     } else {
                         $stmt = $pdo->prepare("
                             INSERT INTO journal_entry_lines
                             (tenant_id, journal_entry_id, account_id, line_description, debit, credit)
-                            VALUES (?, ?, ?, 'طھط±ط­ظٹظ„ طµط§ظپظٹ ط§ظ„ط®ط³ط§ط±ط©', ?, 0)
+                            VALUES (?, ?, ?, 'ترحيل صافي الخسارة', ?, 0)
                         ");
                         $stmt->execute([$tenant_id, $entryId, $retainedEarningsAccountId, abs($profitBeforeRetained)]);
                     }
@@ -2253,8 +2403,8 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
                     $pdo,
                     $tenant_id,
                     'annual_closing_completed',
-                    'ط¥طھظ…ط§ظ… ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ',
-                    "طھظ… ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ط© {$fiscal_year} ظ„ظ„ظ…ط¤ط³ط³ط© {$tenant_id} ط¨ظ†ط¬ط§ط­. ط§ظ„ظ…ط±ط¬ط¹ {$batchRef}"
+                    'إتمام الإقفال السنوي',
+                    "تم إقفال السنة {$fiscal_year} للمؤسسة {$tenant_id} بنجاح. المرجع {$batchRef}"
                 );
                 $unifiedReportsSnapshot = annual_closing_generate_unified_financial_reports($pdo, $tenant_id, $fiscal_year);
                 $reconciliationSnapshot = annual_closing_reconcile_reports_with_gl(
@@ -2266,19 +2416,19 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
                 );
 
                 $steps = [
-                    ['validate_period', 'ط§ظ„طھط­ظ‚ظ‚ ظ…ظ† ط§ظ„ظپطھط±ط©', 1],
-                    ['close_revenue_accounts', 'ط¥ظ‚ظپط§ظ„ ط­ط³ط§ط¨ط§طھ ط§ظ„ط¥ظٹط±ط§ط¯ط§طھ', 2],
-                    ['close_expense_accounts', 'ط¥ظ‚ظپط§ظ„ ط­ط³ط§ط¨ط§طھ ط§ظ„ظ…طµط±ظˆظپط§طھ', 3],
-                    ['transfer_net_profit', 'طھط±ط­ظٹظ„ طµط§ظپظٹ ط§ظ„ط±ط¨ط­', 4],
-                    ['close_cost_centers', 'ط¥ظ‚ظپط§ظ„ ظ…ط±ط§ظƒط² ط§ظ„طھظƒظ„ظپط©', 5],
-                    ['close_branches', 'ط¥ظ‚ظپط§ظ„ ط§ظ„ظپط±ظˆط¹', 6],
-                    ['carry_opening_balances', 'طھط±ط­ظٹظ„ ط§ظ„ط£ط±طµط¯ط© ط§ظ„ط§ظپطھطھط§ط­ظٹط©', 7],
-                    ['carry_analytical_openings', 'طھط±ط­ظٹظ„ ط§ظ„ط£ط±طµط¯ط© ط§ظ„ط§ظپطھطھط§ط­ظٹط© ط§ظ„طھط­ظ„ظٹظ„ظٹط©', 8],
-                    ['generate_trial_balance', 'ط¥ظ†ط´ط§ط، ظ…ظٹط²ط§ظ†ظٹط© ط§ظ„ظ…ط±ط§ط¬ط¹ط©', 9],
-                    ['generate_post_closing_trial_balance', 'ط¥ظ†ط´ط§ط، ظ…ظٹط²ط§ظ†ظٹط© ط§ظ„ظ…ط±ط§ط¬ط¹ط© ط¨ط¹ط¯ ط§ظ„ط¥ظ‚ظپط§ظ„', 10],
-                    ['lock_quarterly_periods', 'ط¥ظ‚ظپط§ظ„ ط§ظ„ظپطھط±ط§طھ ط§ظ„ط±ط¨ط¹ظٹط©', 11],
-                    ['lock_monthly_periods', 'ط¥ظ‚ظپط§ظ„ ط§ظ„ظپطھط±ط§طھ ط§ظ„ط´ظ‡ط±ظٹط©', 12],
-                    ['lock_period', 'ظ‚ظپظ„ ط§ظ„ظپطھط±ط© ط§ظ„ط³ظ†ظˆظٹط©', 13],
+                    ['validate_period', 'التحقق من الفترة', 1],
+                    ['close_revenue_accounts', 'إقفال حسابات الإيرادات', 2],
+                    ['close_expense_accounts', 'إقفال حسابات المصروفات', 3],
+                    ['transfer_net_profit', 'ترحيل صافي الربح', 4],
+                    ['close_cost_centers', 'إقفال مراكز التكلفة', 5],
+                    ['close_branches', 'إقفال الفروع', 6],
+                    ['carry_opening_balances', 'ترحيل الأرصدة الافتتاحية', 7],
+                    ['carry_analytical_openings', 'ترحيل الأرصدة الافتتاحية التحليلية', 8],
+                    ['generate_trial_balance', 'إنشاء ميزانية المراجعة', 9],
+                    ['generate_post_closing_trial_balance', 'إنشاء ميزانية المراجعة بعد الإقفال', 10],
+                    ['lock_quarterly_periods', 'إقفال الفترات الربعية', 11],
+                    ['lock_monthly_periods', 'إقفال الفترات الشهرية', 12],
+                    ['lock_period', 'قفل الفترة السنوية', 13],
                 ];
 
                 foreach ($steps as $step) {
@@ -2332,7 +2482,7 @@ $stmt->execute([json_encode([
                 ]), $batchId]);
 
 $pdo->commit();
-                $success_message = "طھظ… ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© {$fiscal_year} ط¨ظ†ط¬ط§ط­ (ط§ظ„ظ…ط±ط¬ط¹: {$batchRef}) - طµط§ظپظٹ ط§ظ„ط±ط¨ط­: " . number_format($netProfit, 2);
+                $success_message = "تم إقفال السنة المالية {$fiscal_year} بنجاح (المرجع: {$batchRef}) - صافي الربح: " . number_format($netProfit, 2);
 
                 annual_closing_generate_sample_review($pdo, (int) $batchId, $tenant_id, $fiscal_year);
                 annual_closing_create_post_close_tasks($pdo, (int) $batchId);
@@ -2342,7 +2492,7 @@ $pdo->commit();
                     log_activity(
                         $pdo,
                         'annual_closing_execute',
-                        "طھظ†ظپظٹط° ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ ظ„ظ„ط³ظ†ط© {$fiscal_year}",
+                        "تنفيذ الإقفال السنوي للسنة {$fiscal_year}",
                         [
                             'user_id' => $auditUserId,
                             'tenant_id' => $tenant_id,
@@ -2361,8 +2511,112 @@ $pdo->commit();
                         'annual_closing_batch',
                         (int) $batchId,
                         (string) $fiscal_year,
-                        "طھظ†ظپظٹط° ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ ظ„ظ„ظ…ط¤ط³ط³ط© {$tenant_id} ظ„ظ„ط³ظ†ط© {$fiscal_year} - ط§ظ„ظ…ط±ط¬ط¹ {$batchRef}"
+                        "تنفيذ الإقفال السنوي للمؤسسة {$tenant_id} للسنة {$fiscal_year} - المرجع {$batchRef}"
                     );
+                }
+
+                // حفظ تقرير PDF + ملخص السنة المالية
+                try {
+                    $reportDir = __DIR__ . '/../../../reports/annual_closing';
+                    if (!is_dir($reportDir)) {
+                        @mkdir($reportDir, 0755, true);
+                    }
+                    $pdfFilename = "closing_{$tenant_id}_{$fiscal_year}.pdf";
+                    $pdfPath = $reportDir . '/' . $pdfFilename;
+
+                    $reportData = generate_annual_closing_report($pdo, $tenant_id, $fiscal_year);
+                    $tenantName = annual_closing_get_tenant_name($pdo, $tenant_id);
+                    $pdfHtml = render_annual_closing_pdf($reportData, $tenantName, $fiscal_year);
+
+                    if (!empty($pdfHtml)) {
+                        require_once __DIR__ . '/../../../vendor/autoload.php';
+                        $dompdf = new \Dompdf\Dompdf();
+                        $dompdf->loadHtml($pdfHtml, 'UTF-8');
+                        $dompdf->setPaper('A4', 'portrait');
+                        $dompdf->render();
+                        file_put_contents($pdfPath, $dompdf->output());
+                    }
+
+                    $incomeReport = $unifiedReportsSnapshot['income_statement'] ?? [];
+                    $balanceReport = $unifiedReportsSnapshot['balance_sheet'] ?? [];
+                    $cashReport = $unifiedReportsSnapshot['cash_flow'] ?? [];
+                    $trialBalanceRows = $trialBalanceBeforeClosing['rows'] ?? [];
+                    $journalTotals = $pdo->prepare("
+                        SELECT SUM(total_debit) as td, SUM(total_credit) as tc, COUNT(*) as cnt
+                        FROM journal_entries
+                        WHERE tenant_id = ? AND DATE(entry_date) >= ? AND DATE(entry_date) < ?
+                    ");
+                    $bounds = annual_closing_get_fiscal_bounds($pdo, $tenant_id, $fiscal_year);
+                    $journalTotals->execute([$tenant_id, $bounds['start_date'], $bounds['next_start_date']]);
+                    $jt = $journalTotals->fetch(PDO::FETCH_ASSOC);
+
+                    $stmt = $pdo->prepare("
+                        INSERT INTO fiscal_year_summary
+                        (tenant_id, fiscal_year, batch_id, status,
+                         total_revenue, total_expenses, net_profit,
+                         total_assets, total_liabilities, total_equity,
+                         opening_total_debit, opening_total_credit,
+                         journal_total_debit, journal_total_credit,
+                         revenue_accounts_count, expense_accounts_count,
+                         balance_sheet_accounts_count, journal_entries_count,
+                         cash_balance, customers_receivable, suppliers_payable,
+                         schema_name, pdf_report_path, closed_by)
+                        VALUES (?, ?, ?, 'completed',
+                                ?, ?, ?,
+                                ?, ?, ?,
+                                ?, ?,
+                                ?, ?,
+                                ?, ?,
+                                ?, ?,
+                                ?, ?, ?,
+                                ?, ?, ?)
+                        ON CONFLICT (tenant_id, fiscal_year)
+                        DO UPDATE SET
+                            status = 'completed',
+                            total_revenue = EXCLUDED.total_revenue,
+                            total_expenses = EXCLUDED.total_expenses,
+                            net_profit = EXCLUDED.net_profit,
+                            total_assets = EXCLUDED.total_assets,
+                            total_liabilities = EXCLUDED.total_liabilities,
+                            total_equity = EXCLUDED.total_equity,
+                            opening_total_debit = EXCLUDED.opening_total_debit,
+                            opening_total_credit = EXCLUDED.opening_total_credit,
+                            journal_total_debit = EXCLUDED.journal_total_debit,
+                            journal_total_credit = EXCLUDED.journal_total_credit,
+                            cash_balance = EXCLUDED.cash_balance,
+                            customers_receivable = EXCLUDED.customers_receivable,
+                            suppliers_payable = EXCLUDED.suppliers_payable,
+                            pdf_report_path = EXCLUDED.pdf_report_path,
+                            closed_by = EXCLUDED.closed_by,
+                            updated_at = NOW()
+                    ");
+                    $schemaName = $schemaProvisionResult['target_schema'] ?? null;
+                    $cashBalance = (float)($cashReport['closing_cash'] ?? 0);
+                    $customersReceivable = 0;
+                    $suppliersPayable = 0;
+                    if (!empty($reconciliationSnapshot['aging'])) {
+                        $customersReceivable = (float)($reconciliationSnapshot['aging']['customers'] ?? 0);
+                        $suppliersPayable = (float)($reconciliationSnapshot['aging']['suppliers'] ?? 0);
+                    }
+                    $revenueCount = count(array_filter($plAccounts, fn($a) => $a['account_type'] === 'revenue'));
+                    $expenseCount = count(array_filter($plAccounts, fn($a) => $a['account_type'] === 'expense'));
+                    $balanceCount = count(array_filter($trialBalanceRows, fn($a) => in_array($a['account_type'] ?? '', ['asset', 'liability', 'equity'])));
+
+                    $stmt->execute([
+                        $tenant_id, $fiscal_year, $batchId,
+                        $totalRevenue, $totalExpenses, $netProfit,
+                        (float)($balanceReport['assets'] ?? 0), (float)($balanceReport['liabilities'] ?? 0), (float)($balanceReport['equity'] ?? 0),
+                        (float)($openingEntryResult['total_debit'] ?? 0), (float)($openingEntryResult['total_credit'] ?? 0),
+                        (float)($jt['td'] ?? 0), (float)($jt['tc'] ?? 0),
+                        $revenueCount, $expenseCount,
+                        $balanceCount, (int)($jt['cnt'] ?? 0),
+                        $cashBalance, $customersReceivable, $suppliersPayable,
+                        $schemaName, 'reports/annual_closing/' . $pdfFilename,
+                        annual_closing_actor_id()
+                    ]);
+                } catch (Exception $pdfErr) {
+                    // فشل حفظ التقرير لا يمنع نجاح الإقفال
+                    $success_message .= ' (تحذير: فشل حفظ تقرير PDF: ' . $pdfErr->getMessage() . ')';
                 }
             } catch (Exception $e) {
                 if ($pdo->inTransaction()) {
@@ -2383,13 +2637,13 @@ $pdo->commit();
                     $unlockStmt->execute([
                         annual_closing_actor_id(),
                         annual_closing_actor_id(),
-                        'ظپظƒ ظ‚ظپظ„ طھظ„ظ‚ط§ط¦ظٹ ط¨ط³ط¨ط¨ ظپط´ظ„ طھظ†ظپظٹط° ط§ظ„ط¥ظ‚ظپط§ظ„',
+                        'فك قفل تلقائي بسبب فشل تنفيذ الإقفال',
                         $tenant_id,
                         $fiscal_year
                     ]);
                 }
 
-                $error_message = 'ظپط´ظ„ طھظ†ظپظٹط° ط§ظ„ط¥ظ‚ظپط§ظ„: ' . $e->getMessage();
+                $error_message = 'فشل تنفيذ الإقفال: ' . $e->getMessage();
                 if ($batchId) {
                     $stmt = $pdo->prepare("
                         UPDATE annual_closing_batches
@@ -2409,8 +2663,8 @@ $pdo->commit();
                     $pdo,
                     $tenant_id,
                     'annual_closing_failed',
-                    'ظپط´ظ„ ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ',
-                    "ظپط´ظ„ طھظ†ظپظٹط° ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ط© {$fiscal_year} ظ„ظ„ظ…ط¤ط³ط³ط© {$tenant_id}. ط§ظ„ط³ط¨ط¨: " . $e->getMessage()
+                    'فشل الإقفال السنوي',
+                    "فشل تنفيذ إقفال السنة {$fiscal_year} للمؤسسة {$tenant_id}. السبب: " . $e->getMessage()
                 );
             }
         }
@@ -2421,23 +2675,23 @@ $pdo->commit();
     if ($action === 'rollback' && $tenant_id && $fiscal_year) {
         $rollbackReason = trim((string) ($_POST['reason'] ?? ''));
         if ($rollbackReason === '') {
-            $error_message = 'ط³ط¨ط¨ ط§ظ„طھط±ط§ط¬ط¹ ظ…ط·ظ„ظˆط¨.';
+            $error_message = 'سبب التراجع مطلوب.';
         } else {
             $rollbackWindowHours = 48;
             $batch = annual_closing_get_latest_batch($pdo, $tenant_id, $fiscal_year);
 
             if (!$batch) {
-                $error_message = 'ظ„ط§ طھظˆط¬ط¯ ط¹ظ…ظ„ظٹط© ط¥ظ‚ظپط§ظ„ ظ„ظ‡ط°ظ‡ ط§ظ„ط³ظ†ط© ظٹظ…ظƒظ† ط§ظ„طھط±ط§ط¬ط¹ ط¹ظ†ظ‡ط§.';
+                $error_message = 'لا توجد عملية إقفال لهذه السنة يمكن التراجع عنها.';
             } else {
                 if ((string) ($batch['status'] ?? '') === 'approved') {
-                    $error_message = 'ظ„ط§ ظٹظ…ظƒظ† ط§ظ„طھط±ط§ط¬ط¹ ط¨ط¹ط¯ ط§ظ„ط§ط¹طھظ…ط§ط¯ ط§ظ„ظ†ظ‡ط§ط¦ظٹ.';
+                    $error_message = 'لا يمكن التراجع بعد الاعتماد النهائي.';
                     $action = 'list';
                 } elseif ((string) ($batch['status'] ?? '') !== 'completed') {
-                    $error_message = 'ظ„ط§ طھظˆط¬ط¯ ط¹ظ…ظ„ظٹط© ط¥ظ‚ظپط§ظ„ ظ…ظƒطھظ…ظ„ط© ظٹظ…ظƒظ† ط§ظ„طھط±ط§ط¬ط¹ ط¹ظ†ظ‡ط§.';
+                    $error_message = 'لا توجد عملية إقفال مكتملة يمكن التراجع عنها.';
                 } else {
                 $executedAtTs = isset($batch['executed_at']) ? strtotime((string) $batch['executed_at']) : false;
                 if (!$executedAtTs || (time() - $executedAtTs) > ($rollbackWindowHours * 3600)) {
-                    $error_message = "ط§ظ†طھظ‡طھ ظ†ط§ظپط°ط© ط§ظ„طھط±ط§ط¬ط¹. ط§ظ„ط­ط¯ ط§ظ„ط£ظ‚طµظ‰ {$rollbackWindowHours} ط³ط§ط¹ط© ظ…ظ† ظˆظ‚طھ ط§ظ„ط¥ظ‚ظپط§ظ„.";
+                    $error_message = "انتهت نافذة التراجع. الحد الأقصى {$rollbackWindowHours} ساعة من وقت الإقفال.";
                 } else {
                     $pdo->beginTransaction();
                     try {
@@ -2457,14 +2711,14 @@ $pdo->commit();
                         }
 
                         if ($originalEntryId <= 0) {
-                            throw new RuntimeException('طھط¹ط°ط± طھط­ط¯ظٹط¯ ظ‚ظٹط¯ ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط£طµظ„ظٹ ظ„ظ„طھط±ط§ط¬ط¹.');
+                            throw new RuntimeException('تعذر تحديد قيد الإقفال الأصلي للتراجع.');
                         }
 
                         $rollbackEntryId = annual_closing_reverse_entry(
                             $pdo,
                             $tenant_id,
                             $originalEntryId,
-                            "طھط±ط§ط¬ط¹ ط¹ظ† ظ‚ظٹط¯ ط§ظ„ط¥ظ‚ظپط§ظ„ ظ„ظ„ط³ظ†ط© {$fiscal_year}",
+                            "تراجع عن قيد الإقفال للسنة {$fiscal_year}",
                             $rollbackReason
                         );
 
@@ -2475,7 +2729,7 @@ $pdo->commit();
                                 $pdo,
                                 $tenant_id,
                                 $openingEntryId,
-                                "طھط±ط§ط¬ط¹ ط¹ظ† ظ‚ظٹط¯ ط§ظ„ط£ط±طµط¯ط© ط§ظ„ط§ظپطھطھط§ط­ظٹط© ظ„ظ„ط³ظ†ط© " . ($fiscal_year + 1),
+                                "تراجع عن قيد الأرصدة الافتتاحية للسنة " . ($fiscal_year + 1),
                                 $rollbackReason
                             );
                         }
@@ -2507,8 +2761,8 @@ $pdo->commit();
                             $pdo,
                             $tenant_id,
                             'annual_closing_rolled_back',
-                            'طھط±ط§ط¬ط¹ ط¹ظ† ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ',
-                            "طھظ… ط§ظ„طھط±ط§ط¬ط¹ ط¹ظ† ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ط© {$fiscal_year} ظ„ظ„ظ…ط¤ط³ط³ط© {$tenant_id}. ط§ظ„ظ…ط±ط¬ط¹ " . annual_closing_batch_reference((string) ($batch['batch_uuid'] ?? ''), (int) ($batch['id'] ?? 0))
+                            'تراجع عن الإقفال السنوي',
+                            "تم التراجع عن إقفال السنة {$fiscal_year} للمؤسسة {$tenant_id}. المرجع " . annual_closing_batch_reference((string) ($batch['batch_uuid'] ?? ''), (int) ($batch['id'] ?? 0))
                         );
                         $updatedFinalResult['rollback_notification_id'] = $rollbackNotification['id'] ?? null;
                         $updatedFinalResult['rollback_notification_sent_at'] = $rollbackNotification['sent_at'] ?? null;
@@ -2550,9 +2804,9 @@ $pdo->commit();
                         ]);
 
 $pdo->commit();
-                        $success_message = "طھظ… ط§ظ„طھط±ط§ط¬ط¹ ط¹ظ† ط§ظ„ط¥ظ‚ظپط§ظ„ ظ„ظ„ط³ظ†ط© {$fiscal_year} ط¨ظ†ط¬ط§ط­.";
+                        $success_message = "تم التراجع عن الإقفال للسنة {$fiscal_year} بنجاح.";
                         if ($rollbackOpeningEntryId) {
-                            $success_message .= " ظˆطھظ… ط¹ظƒط³ ظ‚ظٹط¯ ط§ظ„ط£ط±طµط¯ط© ط§ظ„ط§ظپطھطھط§ط­ظٹط© ط§ظ„ظ…ط±طھط¨ط·.";
+                            $success_message .= " وتم عكس قيد الأرصدة الافتتاحية المرتبط.";
                         }
 
                         if ($batch['status'] === 'completed') {
@@ -2567,7 +2821,7 @@ $pdo->commit();
                             log_activity(
                                 $pdo,
                                 'annual_closing_rollback',
-                                "طھط±ط§ط¬ط¹ ط¹ظ† ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ ظ„ظ„ط³ظ†ط© {$fiscal_year}",
+                                "تراجع عن الإقفال السنوي للسنة {$fiscal_year}",
                                 [
                                     'user_id' => $auditUserId,
                                     'tenant_id' => $tenant_id,
@@ -2585,12 +2839,12 @@ $pdo->commit();
                                 'annual_closing_batch',
                                 (int) $batch['id'],
                                 (string) $fiscal_year,
-                                "طھط±ط§ط¬ط¹ ط¹ظ† ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ ظ„ظ„ظ…ط¤ط³ط³ط© {$tenant_id} ظ„ظ„ط³ظ†ط© {$fiscal_year}"
+                                "تراجع عن الإقفال السنوي للمؤسسة {$tenant_id} للسنة {$fiscal_year}"
                             );
                         }
                     } catch (Exception $e) {
                         $pdo->rollBack();
-                        $error_message = 'ظپط´ظ„ ط§ظ„طھط±ط§ط¬ط¹ ط¹ظ† ط§ظ„ط¥ظ‚ظپط§ظ„: ' . $e->getMessage();
+                        $error_message = 'فشل التراجع عن الإقفال: ' . $e->getMessage();
                     }
                 }
             }
@@ -2601,7 +2855,7 @@ $pdo->commit();
     if ($action === 'unlock' && $tenant_id && $fiscal_year) {
         $unlockReason = trim((string) ($_POST['reason'] ?? ''));
         if ($unlockReason === '') {
-            $error_message = 'ط³ط¨ط¨ ظپطھط­ ط§ظ„ظپطھط±ط© ظ…ط·ظ„ظˆط¨.';
+            $error_message = 'سبب فتح الفترة مطلوب.';
         } else {
             $stmt = $pdo->prepare("
                 SELECT id FROM period_locks
@@ -2612,7 +2866,7 @@ $pdo->commit();
             $periodLockId = (int) $stmt->fetchColumn();
 
             if ($periodLockId <= 0) {
-                $error_message = 'ظ„ط§ طھظˆط¬ط¯ ظپطھط±ط© ظ…ظ‚ظپظ„ط© ظ„ظ‡ط°ظ‡ ط§ظ„ط³ظ†ط© ظ„ط·ظ„ط¨ ظپطھط­ظ‡ط§.';
+                $error_message = 'لا توجد فترة مقفلة لهذه السنة لطلب فتحها.';
             } else {
                 $pdo->beginTransaction();
                 try {
@@ -2633,15 +2887,15 @@ $pdo->commit();
                         (tenant_id, period_lock_id, requested_by, reason, status, approved_by, approved_at, approval_notes)
                         VALUES (?, ?, ?, ?, 'approved', ?, NOW(), ?)
                     ");
-                    $stmt->execute([$tenant_id, $periodLockId, annual_closing_actor_id(), $unlockReason, annual_closing_actor_id(), 'ط§ط¹طھظ…ط§ط¯ ظ…ط¨ط§ط´ط± ظ…ظ† ط§ظ„ط³ظˆط¨ط± ط£ط¯ظ…ظ†']);
+                    $stmt->execute([$tenant_id, $periodLockId, annual_closing_actor_id(), $unlockReason, annual_closing_actor_id(), 'اعتماد مباشر من السوبر أدمن']);
 
                     $pdo->commit();
-                    $success_message = 'طھظ… ظپطھط­ ط§ظ„ظپطھط±ط§طھ ط§ظ„ظ…ظ‚ظپظ„ط© ظˆطھط³ط¬ظٹظ„ ط§ظ„ط·ظ„ط¨ ظƒظ…ط¹طھظ…ط¯.';
+                    $success_message = 'تم فتح الفترات المقفلة وتسجيل الطلب كمُعتمد.';
                 } catch (Throwable $e) {
                     if ($pdo->inTransaction()) {
                         $pdo->rollBack();
                     }
-                    $error_message = 'ظپط´ظ„ ظپطھط­ ط§ظ„ظپطھط±ط©: ' . $e->getMessage();
+                    $error_message = 'فشل فتح الفترة: ' . $e->getMessage();
                 }
             }
         }
@@ -2651,9 +2905,9 @@ $pdo->commit();
         $batch = annual_closing_get_latest_batch($pdo, $tenant_id, $fiscal_year);
         if ($batch && ($batch['status'] ?? '') === 'completed') {
             $result = annual_closing_generate_sample_review($pdo, (int) $batch['id'], $tenant_id, $fiscal_year);
-            $success_message = "طھظ… طھظˆظ„ظٹط¯ {$result['generated']} ط¹ظٹظ†ط© ظ„ظ„ظ…ط±ط§ط¬ط¹ط©";
+            $success_message = "تم توليد {$result['generated']} عينة للمراجعة";
         } else {
-            $error_message = 'ظ„ط§ طھظˆط¬ط¯ ط¹ظ…ظ„ظٹط© ط¥ظ‚ظپط§ظ„ ظ…ظƒطھظ…ظ„ط© ظ„ظ‡ط°ظ‡ ط§ظ„ط³ظ†ط©';
+            $error_message = 'لا توجد عملية إقفال مكتملة لهذه السنة';
         }
         $action = 'list';
     }
@@ -2664,7 +2918,7 @@ $pdo->commit();
         $notes = trim((string) ($_POST['notes'] ?? ''));
         $userId = annual_closing_actor_id();
         annual_closing_update_sample_review($pdo, $reviewId, $isPassed, $notes, $userId);
-        $success_message = 'طھظ… طھط­ط¯ظٹط« ظ†طھظٹط¬ط© ط§ظ„ظ…ط±ط§ط¬ط¹ط© ط¨ظ†ط¬ط§ط­';
+        $success_message = 'تم تحديث نتيجة المراجعة بنجاح';
         $action = 'list';
     }
 
@@ -2673,7 +2927,7 @@ $pdo->commit();
         $notes = trim((string) ($_POST['task_notes'] ?? ''));
         $userId = annual_closing_actor_id();
         annual_closing_complete_post_task($pdo, $taskId, $notes, $userId);
-        $success_message = 'طھظ… ط¥طھظ…ط§ظ… ط§ظ„ظ…ظ‡ظ…ط© ط¨ظ†ط¬ط§ط­';
+        $success_message = 'تم إتمام المهمة بنجاح';
         $action = 'list';
     }
 
@@ -2681,15 +2935,15 @@ $pdo->commit();
         $approvalNotes = trim((string) ($_POST['approval_notes'] ?? ''));
         $superAdminId = (int) ($_SESSION['super_admin_id'] ?? 0);
         if ($superAdminId <= 0) {
-            $error_message = 'ط¬ظ„ط³ط© ط§ظ„ط³ظˆط¨ط± ط£ط¯ظ…ظ† ط؛ظٹط± طµط§ظ„ط­ط©.';
+            $error_message = 'جلسة السوبر أدمن غير صالحة.';
         } else {
             $batch = annual_closing_get_latest_batch($pdo, $tenant_id, $fiscal_year);
             if (!$batch || !in_array((string) ($batch['status'] ?? ''), ['completed', 'approved'], true)) {
-                $error_message = 'ظ„ط§ طھظˆط¬ط¯ ط¹ظ…ظ„ظٹط© ط¥ظ‚ظپط§ظ„ ظ…ظƒطھظ…ظ„ط©.';
+                $error_message = 'لا توجد عملية إقفال مكتملة.';
             } else {
                 $batchDetails = annual_closing_get_batch_with_reviews($pdo, $tenant_id, $fiscal_year);
                 if (!annual_closing_can_super_admin_approve($batchDetails)) {
-                    $error_message = 'ظ„ط§ ظٹظ…ظƒظ† ط§ظ„ط§ط¹طھظ…ط§ط¯: ط§ظƒظ…ظ„ ظ…ط±ط§ط¬ط¹ط© ط§ظ„ط¹ظٹظ†ط§طھ ظˆط§ظ„ظ…ظ‡ط§ظ… ط£ظˆظ„ط§ظ‹.';
+                    $error_message = 'لا يمكن الاعتماد: أكمل مراجعة العينات والمهام أولاً.';
                 } else {
                     $ipAddress = (string) ($_SERVER['REMOTE_ADDR'] ?? '');
                     $approval = annual_closing_save_approval($pdo, (int) $batch['id'], $superAdminId, $approvalNotes, $ipAddress);
@@ -2704,7 +2958,7 @@ $pdo->commit();
                         ");
                         $updateApprovalStmt->execute([$superAdminId, (int) $batch['id']]);
 
-                        $success_message = 'طھظ… ط§ظ„ط§ط¹طھظ…ط§ط¯ ط§ظ„ظ†ظ‡ط§ط¦ظٹ ط¨ظ†ط¬ط§ط­. ط±ظ‚ظ… ط§ظ„طھظˆظ‚ظٹط¹: ' . ($approval['signature_hash'] ?? '');
+                        $success_message = 'تم الاعتماد النهائي بنجاح. رقم التوقيع: ' . ($approval['signature_hash'] ?? '');
                         if (function_exists('log_super_admin_activity')) {
                             log_super_admin_activity(
                                 $superAdminId,
@@ -2712,11 +2966,11 @@ $pdo->commit();
                                 'annual_closing_batch',
                                 (int) $batch['id'],
                                 (string) $fiscal_year,
-                                "ط§ط¹طھظ…ط§ط¯ ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ ظ„ظ„ط³ظ†ط© {$fiscal_year} - ط§ظ„طھظˆظ‚ظٹط¹: {$approval[signature_hash]}"
+                                "اعتماد الإقفال السنوي للسنة {$fiscal_year} - التوقيع: {$approval[signature_hash]}"
                             );
                         }
                     } else {
-                        $error_message = 'ظپط´ظ„ طھط³ط¬ظٹظ„ ط§ظ„ط§ط¹طھظ…ط§ط¯.';
+                        $error_message = 'فشل تسجيل الاعتماد.';
                     }
                 }
             }
@@ -2748,13 +3002,13 @@ $pdo->commit();
 function get_status_badge(string $status): string
 {
     $badges = [
-        'draft' => '<span class="badge bg-secondary">ظ…ط³ظˆط¯ط©</span>',
-        'dry_run' => '<span class="badge bg-info">طھط¬ط±ظٹط¨ظٹ</span>',
-        'executing' => '<span class="badge bg-warning">ظ‚ظٹط¯ ط§ظ„طھظ†ظپظٹط°</span>',
-        'completed' => '<span class="badge bg-success">ظ…ظƒطھظ…ظ„</span>',
-        'approved' => '<span class="badge bg-primary">ظ…ط¹طھظ…ط¯</span>',
-        'failed' => '<span class="badge bg-danger">ظپط´ظ„</span>',
-        'rolled_back' => '<span class="badge bg-dark">ظ…ط±ط¯ظˆط¯</span>',
+        'draft' => '<span class="badge bg-secondary">مسودة</span>',
+        'dry_run' => '<span class="badge bg-info">تجريبي</span>',
+        'executing' => '<span class="badge bg-warning">قيد التنفيذ</span>',
+        'completed' => '<span class="badge bg-success">مكتمل</span>',
+        'approved' => '<span class="badge bg-primary">معتمد</span>',
+        'failed' => '<span class="badge bg-danger">فشل</span>',
+        'rolled_back' => '<span class="badge bg-dark">مردود</span>',
     ];
     return $badges[$status] ?? $status;
 }
@@ -2772,7 +3026,7 @@ function generate_annual_closing_report(PDO $pdo, int $tenantId, int $fiscalYear
     $batch = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if (!$batch) {
-        return ['error' => 'ظ„ط§ طھظˆط¬ط¯ ط¹ظ…ظ„ظٹط© ط¥ظ‚ظپط§ظ„ ظ„ظ‡ط°ظ‡ ط§ظ„ط³ظ†ط©'];
+        return ['error' => 'لا توجد عملية إقفال لهذه السنة'];
     }
 
     $stmt = $pdo->prepare("
@@ -2859,7 +3113,7 @@ $reconciliation = $data['reconciliation'] ?? [];
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
-    <title>طھظ‚ط±ظٹط± ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ - ' . $fiscalYear . '</title>
+    <title>تقرير الإقفال السنوي - ' . $fiscalYear . '</title>
     <style>
         body { font-family: Arial, sans-serif; direction: rtl; padding: 20px; }
         .header { text-align: center; margin-bottom: 30px; border-bottom: 2px solid #333; padding-bottom: 10px; }
@@ -2878,51 +3132,51 @@ $reconciliation = $data['reconciliation'] ?? [];
 </head>
 <body>
     <div class="header">
-        <div class="title">طھظ‚ط±ظٹط± ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ</div>
-        <div class="subtitle">' . htmlspecialchars($tenantName) . ' - ط³ظ†ط© ' . $fiscalYear . '</div>
+        <div class="title">تقرير الإقفال السنوي</div>
+        <div class="subtitle">' . htmlspecialchars($tenantName) . ' - سنة ' . $fiscalYear . '</div>
     </div>
 
     <div class="summary">
         <div class="summary-box">
-            <h4>ط§ظ„ظ…ط±ط¬ط¹</h4>
+            <h4>المرجع</h4>
             <div class="value" style="font-size:14px;">' . htmlspecialchars($batchReference) . '</div>
         </div>
         <div class="summary-box">
-            <h4>ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط©</h4>
+            <h4>السنة المالية</h4>
             <div class="value">' . $fiscalYear . '</div>
         </div>
         <div class="summary-box">
-            <h4>ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظ…ط¯ظٹظ†</h4>
+            <h4>إجمالي المدين</h4>
             <div class="value">' . number_format($totalDebit, 2) . '</div>
         </div>
         <div class="summary-box">
-            <h4>ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط¯ط§ط¦ظ†</h4>
+            <h4>إجمالي الدائن</h4>
             <div class="value">' . number_format($totalCredit, 2) . '</div>
         </div>
         <div class="summary-box">
-            <h4>طµط§ظپظٹ ط§ظ„ط±ط¨ط­/ط§ظ„ط®ط³ط§ط±ط©</h4>
+            <h4>صافي الربح/الخسارة</h4>
             <div class="value">' . number_format($netProfit, 2) . '</div>
         </div>
     </div>
 
     <div class="summary">
         <div class="summary-box">
-            <h4>ط­ط§ظ„ط© ط§ظ„ط¥ظ‚ظپط§ظ„</h4>
+            <h4>حالة الإقفال</h4>
             <div class="value">' . ($batch['status'] ?? '-') . '</div>
         </div>
         <div class="summary-box">
-            <h4>ط§ظ„ط­ط§ظ„ط© ط§ظ„ظ…ط­ط§ط³ط¨ظٹط©</h4>
-            <div class="value">' . ($isLocked ? '<span class="status-locked">ظ…ظ‚ظپظˆظ„</span>' : '<span class="status-open">ظ…ظپطھظˆط­</span>') . '</div>
+            <h4>الحالة المحاسبية</h4>
+            <div class="value">' . ($isLocked ? '<span class="status-locked">مقفول</span>' : '<span class="status-open">مفتوحة</span>') . '</div>
         </div>
     </div>
 
-    <h3>ط®ط·ظˆط§طھ ط§ظ„ط¥ظ‚ظپط§ظ„</h3>
+    <h3>خطوات الإقفال</h3>
     <table>
         <tr>
-            <th>ظ…</th>
-            <th>ط§ظ„ط®ط·ظˆط©</th>
-            <th>ط§ظ„ط­ط§ظ„ط©</th>
-            <th>ط§ظ„ظˆظ‚طھ</th>
+            <th>م</th>
+            <th>الخطوة</th>
+            <th>الحالة</th>
+            <th>الوقت</th>
         </tr>';
 
    foreach ($steps as $i => $step) {
@@ -2942,19 +3196,19 @@ $reconciliation = $data['reconciliation'] ?? [];
         $totals = $openingComparison['totals'] ?? [];
         $rows = $openingComparison['rows'] ?? [];
         $html .= '
-    <h3>ظ…ط·ط§ط¨ظ‚ط© ط§ظ„ط®طھط§ظ…ظٹ ظ…ط¹ ط§ظ„ط§ظپطھطھط§ط­ظٹ ظ„ظ„ط³ظ†ط© ط§ظ„طھط§ظ„ظٹط©</h3>
+    <h3>مطابقة الختامي مع الافتتاحي للسنة التالية</h3>
     <table>
         <tr>
-            <th>ط¥ط¬ظ…ط§ظ„ظٹ ط®طھط§ظ…ظٹ (ط§ظ„ط³ظ†ط© ط§ظ„ط­ط§ظ„ظٹط©)</th>
-            <th>ط¥ط¬ظ…ط§ظ„ظٹ ط§ظپطھطھط§ط­ظٹ (ط§ظ„ط³ظ†ط© ط§ظ„طھط§ظ„ظٹط©)</th>
-            <th>ط§ظ„ظپط±ظ‚</th>
-            <th>ط§ظ„ط­ط§ظ„ط©</th>
+            <th>إجمالي ختامي (السنة الحالية)</th>
+            <th>إجمالي افتتاحي (السنة التالية)</th>
+            <th>الفرق</th>
+            <th>الحالة</th>
         </tr>
         <tr>
             <td>' . number_format((float) ($totals['closing'] ?? 0), 2) . '</td>
             <td>' . number_format((float) ($totals['opening'] ?? 0), 2) . '</td>
             <td>' . number_format((float) ($totals['difference'] ?? 0), 2) . '</td>
-            <td>' . (!empty($totals['is_match']) ? 'ظ…طھط·ط§ط¨ظ‚' : 'ظٹظˆط¬ط¯ ظپط±ظ‚') . '</td>
+            <td>' . (!empty($totals['is_match']) ? 'مطابق' : 'يوجد فرق') . '</td>
         </tr>
     </table>';
 
@@ -2962,11 +3216,11 @@ $reconciliation = $data['reconciliation'] ?? [];
             $html .= '
     <table>
         <tr>
-            <th>ط§ظ„ط­ط³ط§ط¨</th>
-            <th>ط§ظ„ط±ظ…ط²</th>
-            <th>ط®طھط§ظ…ظٹ</th>
-            <th>ط§ظپطھطھط§ط­ظٹ</th>
-            <th>ط§ظ„ظپط±ظ‚</th>
+            <th>الحساب</th>
+            <th>الرمز</th>
+            <th>ختامي</th>
+            <th>افتتاحي</th>
+            <th>الفرق</th>
         </tr>';
             foreach ($rows as $row) {
                 $html .= '
@@ -2989,22 +3243,22 @@ $reconciliation = $data['reconciliation'] ?? [];
         $cash = $unifiedReports['cash_flow'] ?? [];
 
         $html .= '
-    <h3>ظ…ظ„ط®طµ ط§ظ„طھظ‚ط§ط±ظٹط± ط§ظ„ظ…ط§ظ„ظٹط© ط§ظ„ظ…ظˆط­ط¯ط©</h3>
+    <h3>ملخص التقارير المالية الموحدة</h3>
     <table>
         <tr>
-            <th>ط§ظ„ظ…ط¤ط´ط±</th>
-            <th>ط§ظ„ظ‚ظٹظ…ط©</th>
+            <th>المؤشر</th>
+            <th>القيمة</th>
         </tr>
-        <tr><td>ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط¥ظٹط±ط§ط¯ط§طھ</td><td>' . number_format((float) ($income['revenue'] ?? 0), 2) . '</td></tr>
-        <tr><td>ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظ…طµط±ظˆظپط§طھ</td><td>' . number_format((float) ($income['expenses'] ?? 0), 2) . '</td></tr>
-        <tr><td>طµط§ظپظٹ ط§ظ„ط±ط¨ط­</td><td>' . number_format((float) ($income['net_profit'] ?? 0), 2) . '</td></tr>
-        <tr><td>ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط£طµظˆظ„</td><td>' . number_format((float) ($balance['assets'] ?? 0), 2) . '</td></tr>
-        <tr><td>ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط®طµظˆظ…</td><td>' . number_format((float) ($balance['liabilities'] ?? 0), 2) . '</td></tr>
-        <tr><td>ط¥ط¬ظ…ط§ظ„ظٹ ط­ظ‚ظˆظ‚ ط§ظ„ظ…ظ„ظƒظٹط©</td><td>' . number_format((float) ($balance['equity'] ?? 0), 2) . '</td></tr>
-        <tr><td>ظپط±ظ‚ ط§ظ„ظ…ظٹط²ط§ظ†ظٹط©</td><td>' . number_format((float) ($balance['balance_difference'] ?? 0), 2) . '</td></tr>
-        <tr><td>ظ†ظ‚ط¯ظٹط© ط§ظپطھطھط§ط­ظٹط©</td><td>' . number_format((float) ($cash['opening_cash'] ?? 0), 2) . '</td></tr>
-        <tr><td>ظ†ظ‚ط¯ظٹط© ط®طھط§ظ…ظٹط©</td><td>' . number_format((float) ($cash['closing_cash'] ?? 0), 2) . '</td></tr>
-        <tr><td>طµط§ظپظٹ ط§ظ„طھط¯ظپظ‚ ط§ظ„ظ†ظ‚ط¯ظٹ</td><td>' . number_format((float) ($cash['net_cash_flow'] ?? 0), 2) . '</td></tr>
+        <tr><td>إجمالي الإيرادات</td><td>' . number_format((float) ($income['revenue'] ?? 0), 2) . '</td></tr>
+        <tr><td>إجمالي المصروفات</td><td>' . number_format((float) ($income['expenses'] ?? 0), 2) . '</td></tr>
+        <tr><td>صافي الربح</td><td>' . number_format((float) ($income['net_profit'] ?? 0), 2) . '</td></tr>
+        <tr><td>إجمالي الأصول</td><td>' . number_format((float) ($balance['assets'] ?? 0), 2) . '</td></tr>
+        <tr><td>إجمالي الخصوم</td><td>' . number_format((float) ($balance['liabilities'] ?? 0), 2) . '</td></tr>
+        <tr><td>إجمالي حقوق الملكية</td><td>' . number_format((float) ($balance['equity'] ?? 0), 2) . '</td></tr>
+        <tr><td>فرق الميزانية</td><td>' . number_format((float) ($balance['balance_difference'] ?? 0), 2) . '</td></tr>
+        <tr><td>نقدية افتتاحية</td><td>' . number_format((float) ($cash['opening_cash'] ?? 0), 2) . '</td></tr>
+        <tr><td>نقدية ختامية</td><td>' . number_format((float) ($cash['closing_cash'] ?? 0), 2) . '</td></tr>
+        <tr><td>صافي التدفق النقدي</td><td>' . number_format((float) ($cash['net_cash_flow'] ?? 0), 2) . '</td></tr>
     </table>';
     }
 
@@ -3014,27 +3268,27 @@ $reconciliation = $data['reconciliation'] ?? [];
         $balanceCheck = $reconciliation['balance_sheet_check'] ?? [];
 
         $html .= '
-    <h3>ظ…ط·ط§ط¨ظ‚ط© ط§ظ„طھظ‚ط§ط±ظٹط± ظ…ط¹ ط§ظ„ط£ط³طھط§ط° ط§ظ„ط¹ط§ظ…</h3>
+    <h3>مطابقة التقارير مع الأستاذ العام</h3>
     <table>
         <tr>
-            <th>ظپط­طµ ط§ظ„ظ…ط·ط§ط¨ظ‚ط©</th>
-            <th>ط§ظ„ظ‚ظٹظ…ط©</th>
-            <th>ط§ظ„ط­ط§ظ„ط©</th>
+            <th>فحص المطابقة</th>
+            <th>القيمة</th>
+            <th>الحالة</th>
         </tr>
         <tr>
-            <td>طھظˆط§ط²ظ† ط§ظ„ظٹظˆظ…ظٹط© (ظ…ط¯ظٹظ† - ط¯ط§ط¦ظ†)</td>
+            <td>توازن اليومية (مدين - دائن)</td>
             <td>' . number_format((float) ($journalCheck['difference'] ?? 0), 2) . '</td>
-            <td>' . (!empty($journalCheck['is_balanced']) ? 'ظ…طھظˆط§ط²ظ†' : 'ط؛ظٹط± ظ…طھظˆط§ط²ظ†') . '</td>
+            <td>' . (!empty($journalCheck['is_balanced']) ? 'متوازن' : 'غير متوازن') . '</td>
         </tr>
         <tr>
-            <td>ظ…ط·ط§ط¨ظ‚ط© طµط§ظپظٹ ط§ظ„ط±ط¨ط­ (ط¯ظپط¹ط© vs طھظ‚ط±ظٹط±)</td>
+            <td>مطابقة صافي الربح (دفعة vs تقرير)</td>
             <td>' . number_format((float) ($profitCheck['difference'] ?? 0), 2) . '</td>
-            <td>' . (!empty($profitCheck['is_match']) ? 'ظ…طھط·ط§ط¨ظ‚' : 'ظٹظˆط¬ط¯ ظپط±ظ‚') . '</td>
+            <td>' . (!empty($profitCheck['is_match']) ? 'مطابق' : 'يوجد فرق') . '</td>
         </tr>
         <tr>
-            <td>ظ…ط·ط§ط¨ظ‚ط© ظ…ط¹ط§ط¯ظ„ط© ط§ظ„ظ…ظٹط²ط§ظ†ظٹط©</td>
+            <td>مطابقة معادلة الميزانية</td>
             <td>' . number_format((float) ($balanceCheck['difference'] ?? 0), 2) . '</td>
-            <td>' . (!empty($balanceCheck['is_match']) ? 'ظ…طھط·ط§ط¨ظ‚' : 'ظٹظˆط¬ط¯ ظپط±ظ‚') . '</td>
+            <td>' . (!empty($balanceCheck['is_match']) ? 'مطابق' : 'يوجد فرق') . '</td>
         </tr>
     </table>';
     }
@@ -3046,29 +3300,29 @@ $reconciliation = $data['reconciliation'] ?? [];
         $branches = $analyticalOpening['branches'] ?? [];
 
         $html .= '
-    <h3>ط§ظ„طھط±ط­ظٹظ„ ط§ظ„ط§ظپطھطھط§ط­ظٹ ط§ظ„طھط­ظ„ظٹظ„ظٹ</h3>
+    <h3>الترحيل الافتتاحي التحليلي</h3>
     <table>
         <tr>
-            <th>ط§ظ„ط¨ظ†ط¯ ط§ظ„طھط­ظ„ظٹظ„ظٹ</th>
-            <th>ط¹ط¯ط¯ ط§ظ„ط³ط¬ظ„ط§طھ</th>
-            <th>ط§ظ„ط¥ط¬ظ…ط§ظ„ظٹ</th>
+            <th>البند التحليلي</th>
+            <th>عدد السجلات</th>
+            <th>الإجمالي</th>
         </tr>
-        <tr><td>ط£ط±طµط¯ط© ط§ظ„ط¹ظ…ظ„ط§ط،</td><td>' . (int) ($customers['count'] ?? 0) . '</td><td>' . number_format((float) ($customers['total'] ?? 0), 2) . '</td></tr>
-        <tr><td>ط£ط±طµط¯ط© ط§ظ„ظ…ظˆط±ط¯ظٹظ†</td><td>' . (int) ($suppliers['count'] ?? 0) . '</td><td>' . number_format((float) ($suppliers['total'] ?? 0), 2) . '</td></tr>
-        <tr><td>ظ…ط±ط§ظƒط² ط§ظ„طھظƒظ„ظپط©</td><td>' . (int) ($costCenters['count'] ?? 0) . '</td><td>-</td></tr>
-        <tr><td>ط§ظ„ظپط±ظˆط¹</td><td>' . (int) ($branches['count'] ?? 0) . '</td><td>-</td></tr>
+        <tr><td>أرصدة العملاء</td><td>' . (int) ($customers['count'] ?? 0) . '</td><td>' . number_format((float) ($customers['total'] ?? 0), 2) . '</td></tr>
+        <tr><td>أرصدة الموردين</td><td>' . (int) ($suppliers['count'] ?? 0) . '</td><td>' . number_format((float) ($suppliers['total'] ?? 0), 2) . '</td></tr>
+        <tr><td>مراكز التكلفة</td><td>' . (int) ($costCenters['count'] ?? 0) . '</td><td>-</td></tr>
+        <tr><td>الفروع</td><td>' . (int) ($branches['count'] ?? 0) . '</td><td>-</td></tr>
     </table>';
     }
 
 if (!empty($entries)) {
         $html .= '
-    <h3>ظ‚ظٹظˆط¯ ط§ظ„ط¥ظ‚ظپط§ظ„</h3>
+    <h3>قيود الإقفال</h3>
     <table>
         <tr>
-            <th>ط§ظ„ط­ط³ط§ط¨</th>
-            <th>ط§ظ„ط±ظ…ط²</th>
-            <th>ظ…ط¯ظٹظ†</th>
-            <th>ط¯ط§ط¦ظ†</th>
+            <th>الحساب</th>
+            <th>الرمز</th>
+            <th>مدين</th>
+            <th>دائن</th>
         </tr>';
 
         foreach ($entries as $entry) {
@@ -3087,12 +3341,12 @@ if (!empty($entries)) {
     $approvals = annual_closing_get_approvals($pdo, (int) ($batch['id'] ?? 0));
     if (!empty($approvals)) {
         $html .= '
-    <h3>ط§ظ„طھظˆظ‚ظٹط¹ ظˆط§ظ„ط§ط¹طھظ…ط§ط¯</h3>
+    <h3>التوقيع والاعتماد</h3>
     <table>
         <tr>
-            <th>ط±ظ‚ظ… ط§ظ„طھظˆظ‚ظٹط¹</th>
-            <th>ط§ظ„طھط§ط±ظٹط®</th>
-            <th>ظ…ظ„ط§ط­ط¸ط§طھ</th>
+            <th>رقم التوقيع</th>
+            <th>التاريخ</th>
+            <th>ملاحظات</th>
         </tr>';
         foreach ($approvals as $approval) {
             $html .= '
@@ -3106,20 +3360,20 @@ if (!empty($entries)) {
     </table>';
     } elseif (empty($approvals)) {
         $html .= '
-    <h3>ط§ظ„طھظˆظ‚ظٹط¹ ظˆط§ظ„ط§ط¹طھظ…ط§ط¯</h3>
-    <p style="color: var(--muted);">ظ„ظ… ظٹطھظ… ط§ظ„ط§ط¹طھظ…ط§ط¯ ط§ظ„ظ†ظ‡ط§ط¦ظٹ ط¨ط¹ط¯.</p>';
+    <h3>التوقيع والاعتماد</h3>
+    <p style="color: var(--muted);">لم يتم الاعتماد النهائي بعد.</p>';
     }
 
     if ($lockedAt) {
         $html .= '
     <p style="margin-top: 20px; color: var(--text-secondary);">
-        <strong>طھط§ط±ظٹط® ط§ظ„ط¥ظ‚ظپط§ظ„:</strong> ' . date('Y-m-d H:i:s', strtotime($lockedAt)) . '
+        <strong>تاريخ الإقفال:</strong> ' . date('Y-m-d H:i:s', strtotime($lockedAt)) . '
     </p>';
     }
 
     $html .= '
     <div style="margin-top: 30px; text-align: center; color: var(--muted); font-size: 12px;">
-        طھظ… ط¥ظ†ط´ط§ط، ظ‡ط°ط§ ط§ظ„طھظ‚ط±ظٹط± ظپظٹ ' . date('Y-m-d H:i:s') . '
+        تم إنشاء هذا التقرير في ' . date('Y-m-d H:i:s') . '
     </div>
 </body>
 </html>';
@@ -3147,11 +3401,11 @@ if (!empty($entries)) {
         <div class="d-flex justify-content-between align-items-center mb-4">
             <h4 class="mb-0"><i class="fas fa-file-contract me-2"></i><?php echo $page_title; ?></h4>
             <div class="d-flex gap-2">
-                <a class="btn btn-outline-secondary btn-sm" href="/car_detailing_system/super_admin/index.php">
-                    <i class="fas fa-arrow-right me-1"></i>ط§ظ„ط¹ظˆط¯ط© ظ„ظ„ظˆط­ط© ط§ظ„ط³ظˆط¨ط± ط£ط¯ظ…ظ†
+                <a class="btn btn-outline-secondary btn-sm" href="<?php echo $baseUrl; ?>/super_admin/index.php">
+                    <i class="fas fa-arrow-right me-1"></i>العودة للوحة السوبر أدمن
                 </a>
-                <a class="btn btn-outline-primary btn-sm" href="/car_detailing_system/super_admin/tenants.php">
-                    <i class="fas fa-building me-1"></i>ط¥ط¯ط§ط±ط© ط§ظ„ظ…ط¤ط³ط³ط§طھ
+                <a class="btn btn-outline-primary btn-sm" href="<?php echo $baseUrl; ?>/super_admin/tenants.php">
+                    <i class="fas fa-building me-1"></i>إدارة المؤسسات
                 </a>
             </div>
         </div>
@@ -3174,15 +3428,15 @@ if (!empty($entries)) {
                     <div class="col-md-6">
                         <div class="card">
                             <div class="card-header bg-primary text-white">
-                                <h5 class="mb-0"><i class="fas fa-play me-2"></i>طھظ†ظپظٹط° ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ</h5>
+                                <h5 class="mb-0"><i class="fas fa-play me-2"></i>تنفيذ الإقفال السنوي</h5>
                             </div>
                             <div class="card-body">
                                 <form method="POST" action="">
                                     <?php echo csrf_input(); ?>
                                     <div class="mb-3">
-                                        <label class="form-label">ط§ظ„ظ…ط¤ط³ط³ط©</label>
+                                        <label class="form-label">المؤسسة</label>
                                         <select name="tenant_id" class="form-select" required>
-                                            <option value="">ط§ط®طھط± ط§ظ„ظ…ط¤ط³ط³ط©...</option>
+                                            <option value="">اختر المؤسسة...</option>
                                             <?php foreach ($tenants as $t): ?>
                                                 <option value="<?php echo $t['id']; ?>" <?php echo $tenant_id == $t['id'] ? 'selected' : ''; ?>>
                                                     <?php echo htmlspecialchars($t['name']); ?>
@@ -3191,7 +3445,7 @@ if (!empty($entries)) {
                                         </select>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط©</label>
+                                        <label class="form-label">السنة المالية</label>
                                         <select name="fiscal_year" class="form-select" required>
                                             <?php for($y = date('Y'); $y >= date('Y') - 5; $y--): ?>
                                                 <option value="<?php echo $y; ?>" <?php echo $fiscal_year == $y ? 'selected' : ''; ?>>
@@ -3201,30 +3455,30 @@ if (!empty($entries)) {
                                         </select>
                                     </div>
                                     <div class="mb-3">
-                                        <label class="form-label">ط³ط¨ط¨ ط§ظ„طھط±ط§ط¬ط¹/ظپطھط­ ط§ظ„ظپطھط±ط©</label>
-                                        <textarea name="reason" class="form-control" rows="2" placeholder="ط¥ظ„ط²ط§ظ…ظٹ ظپظ‚ط· ط¹ظ†ط¯ ط§ظ„طھط±ط§ط¬ط¹ ط£ظˆ ط·ظ„ط¨ ظپطھط­ ظپطھط±ط©"></textarea>
+                                        <label class="form-label">سبب التراجع/فتح الفترة</label>
+                                        <textarea name="reason" class="form-control" rows="2" placeholder="إلزامي فقط عند التراجع أو طلب فتح فترة"></textarea>
                                     </div>
 <div class="d-flex gap-2 flex-wrap">
                                         <button type="submit" name="action" value="pre_validate" class="btn btn-outline-primary">
-                                            <i class="fas fa-clipboard-check me-1"></i>ظپط­طµ ظ…ط§ ظ‚ط¨ظ„ ط§ظ„ط¥ظ‚ظپط§ظ„
+                                            <i class="fas fa-clipboard-check me-1"></i>فحص ما قبل الإقفال
                                         </button>
                                         <button type="submit" name="action" value="check" class="btn btn-outline-primary">
-                                            <i class="fas fa-search me-1"></i>ظپط­طµ
+                                            <i class="fas fa-search me-1"></i>فحص
                                         </button>
                                         <button type="submit" name="action" value="dry_run" class="btn btn-warning">
-                                            <i class="fas fa-play me-1"></i>طھط¬ط±ظٹط¨ظٹ (Dry Run)
+                                            <i class="fas fa-play me-1"></i>تجريبي (Dry Run)
                                         </button>
-                                        <button type="submit" name="action" value="execute" class="btn btn-success" onclick="return confirm('طھط£ظƒظٹط¯ ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ظ†ظ‡ط§ط¦ظٹ ظ„ظ„ط³ظ†ط©طں ظ„ط§ ظٹظ…ظƒظ† ط§ظ„طھط±ط§ط¬ط¹ ط¥ظ„ط§ ط¨ط·ظ„ط¨ ظ…ظˆط«ظ‚.');">
-                                            <i class="fas fa-check me-1"></i>طھظ†ظپظٹط° ظپط¹ظ„ظٹ
+                                        <button type="submit" name="action" value="execute" class="btn btn-success" onclick="return confirm('تأكيد الإقفال النهائي للسنة؟ لا يمكن التراجع إلا بطلب موثق.');">
+                                            <i class="fas fa-check me-1"></i>تنفيذ فعلي
                                         </button>
-                                        <button type="submit" name="action" value="rollback" class="btn btn-danger" onclick="return confirm('طھط£ظƒظٹط¯ ط§ظ„طھط±ط§ط¬ط¹ ط¹ظ† ط§ظ„ط¥ظ‚ظپط§ظ„طں ظٹطھط·ظ„ط¨ ط³ط¨ط¨ظ‹ط§ ظˆط³ظٹطھظ… ط¥ظ†ط´ط§ط، ظ‚ظٹط¯ ط¹ظƒط³ظٹ.');">
-                                            <i class="fas fa-undo me-1"></i>طھط±ط§ط¬ط¹
+                                        <button type="submit" name="action" value="rollback" class="btn btn-danger" onclick="return confirm('تأكيد التراجع عن الإقفال؟ يتطلب سبباً وسيتم إنشاء قيد عكسي.');">
+                                            <i class="fas fa-undo me-1"></i>تراجع
                                         </button>
                                         <button type="submit" name="action" value="unlock" class="btn btn-secondary">
-                                            <i class="fas fa-unlock me-1"></i>ظپطھط­ ط§ظ„ظپطھط±ط§طھ
+                                            <i class="fas fa-unlock me-1"></i>فتح الفترات
                                         </button>
                                         <button type="submit" name="action" value="report" class="btn btn-primary">
-                                            <i class="fas fa-file-pdf me-1"></i>طھظ‚ط±ظٹط± PDF
+                                            <i class="fas fa-file-pdf me-1"></i>تقرير PDF
                                         </button>
                                     </div>
                                 </form>
@@ -3236,7 +3490,7 @@ if (!empty($entries)) {
                     <div class="col-md-6">
                         <div class="card">
                             <div class="card-header bg-info text-white">
-                                <h5 class="mb-0"><i class="fas fa-microscope me-2"></i>ظ…ط±ط§ط¬ط¹ط© ط§ظ„ط¹ظٹظ†ط§طھ</h5>
+                                <h5 class="mb-0"><i class="fas fa-microscope me-2"></i>مراجعة العينات</h5>
                             </div>
                             <div class="card-body">
                                 <?php
@@ -3245,27 +3499,27 @@ if (!empty($entries)) {
                                 ?>
                                 <div class="mb-3">
                                     <span class="badge bg-<?php echo ($reviewSummary['can_approve'] ?? false) ? 'success' : 'warning'; ?>">
-                                        <?php echo ($reviewSummary['can_approve'] ?? false) ? 'ط¬ط§ظ‡ط² ظ„ظ„ط§ط¹طھظ…ط§ط¯' : 'ط¨ط§ظ†طھط¸ط§ط± ط§ظ„ظ…ط±ط§ط¬ط¹ط©'; ?>
+                                        <?php echo ($reviewSummary['can_approve'] ?? false) ? 'جاهز للاعتماد' : 'بانتظار المراجعة'; ?>
                                     </span>
                                     <small class="text-muted ms-2">
-                                        طھظ… ط§ظ„ظ…ط±ط§ط¬ط¹ط©: <?php echo ($reviewSummary['passed'] ?? 0) . '/' . ($reviewSummary['total'] ?? 0); ?>
-                                        | ط§ظ„ظ…ط·ظ„ظˆط¨: <?php echo $reviewSummary['required'] ?? 0; ?>
+                                        تم المراجعة: <?php echo ($reviewSummary['passed'] ?? 0) . '/' . ($reviewSummary['total'] ?? 0); ?>
+                                        | المطلوب: <?php echo $reviewSummary['required'] ?? 0; ?>
                                     </small>
                                 </div>
                                 <?php if (empty($samples)): ?>
                                     <a href="?action=generate_samples&tenant_id=<?php echo $tenant_id; ?>&fiscal_year=<?php echo $fiscal_year; ?>" class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-random me-1"></i>طھظˆظ„ظٹط¯ ط¹ظٹظ†ط§طھ ط¹ط´ظˆط§ط¦ظٹط©
+                                        <i class="fas fa-random me-1"></i>توليد عينات عشوائية
                                     </a>
                                 <?php else: ?>
                                     <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
                                         <table class="table table-sm table-hover">
                                             <thead class="table-light sticky-top">
                                                 <tr>
-                                                    <th>ط§ظ„ط­ط³ط§ط¨</th>
-                                                    <th>ظ…ط¯ظٹظ†</th>
-                                                    <th>ط¯ط§ط¦ظ†</th>
-                                                    <th>ط§ظ„ط­ط§ظ„ط©</th>
-                                                    <th>ط¥ط¬ط±ط§ط،</th>
+                                                    <th>الحساب</th>
+                                                    <th>مدين</th>
+                                                    <th>دائن</th>
+                                                    <th>الحالة</th>
+                                                    <th>إجراء</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -3291,15 +3545,15 @@ if (!empty($entries)) {
                                                             <?php echo csrf_input(); ?>
                                                             <input type="hidden" name="action" value="review_sample">
                                                             <input type="hidden" name="review_id" value="<?php echo $sample['id']; ?>">
-                                                            <button type="submit" name="is_passed" value="1" class="btn btn-xs btn-outline-success" title="ظ†ط§ط¬ط­">
+                                                            <button type="submit" name="is_passed" value="1" class="btn btn-xs btn-outline-success" title="ناجح">
                                                                 <i class="fas fa-check"></i>
                                                             </button>
-                                                            <button type="submit" name="is_passed" value="0" class="btn btn-xs btn-outline-danger" title="ظپط´ظ„">
+                                                            <button type="submit" name="is_passed" value="0" class="btn btn-xs btn-outline-danger" title="فشل">
                                                                 <i class="fas fa-times"></i>
                                                             </button>
                                                         </form>
                                                         <?php else: ?>
-                                                        <small class="text-muted">طھظ…</small>
+                                                        <small class="text-muted">تم</small>
                                                         <?php endif; ?>
                                                     </td>
                                                 </tr>
@@ -3315,7 +3569,7 @@ if (!empty($entries)) {
                     <div class="col-md-6">
                         <div class="card">
                             <div class="card-header bg-secondary text-white">
-                                <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>ظ…ظ‡ط§ظ… ظ…ط§ ط¨ط¹ط¯ ط§ظ„ط¥ظ‚ظپط§ظ„</h5>
+                                <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>مهام ما بعد الإقفال</h5>
                             </div>
                             <div class="card-body">
                                 <?php
@@ -3324,22 +3578,22 @@ if (!empty($entries)) {
                                 ?>
                                 <div class="mb-3">
                                     <span class="badge bg-<?php echo ($taskSummary['can_final_approve'] ?? false) ? 'success' : 'warning'; ?>">
-                                        <?php echo ($taskSummary['can_final_approve'] ?? false) ? 'ط¬ط§ظ‡ط² ظ„ظ„ط§ط¹طھظ…ط§ط¯ ط§ظ„ظ†ظ‡ط§ط¦ظٹ' : 'ظ‚ظٹط¯ ط§ظ„طھظ†ظپظٹط°'; ?>
+                                        <?php echo ($taskSummary['can_final_approve'] ?? false) ? 'جاهز للاعتماد النهائي' : 'قيد التنفيذ'; ?>
                                     </span>
                                     <small class="text-muted ms-2">
-                                        ظ…ظƒطھظ…ظ„: <?php echo ($taskSummary['completed'] ?? 0) . '/' . ($taskSummary['total'] ?? 0); ?>
+                                        مكتمل: <?php echo ($taskSummary['completed'] ?? 0) . '/' . ($taskSummary['total'] ?? 0); ?>
                                     </small>
                                 </div>
                                 <?php if (empty($postTasks)): ?>
-                                    <p class="text-muted mb-0">ظ„ط§ طھظˆط¬ط¯ ظ…ظ‡ط§ظ…</p>
+                                    <p class="text-muted mb-0">لا توجد مهام</p>
                                 <?php else: ?>
                                     <div class="table-responsive">
                                         <table class="table table-sm table-hover">
                                             <thead>
                                                 <tr>
-                                                    <th>ط§ظ„ظ…ظ‡ظ…ط©</th>
-                                                    <th>ط§ظ„ط­ط§ظ„ط©</th>
-                                                    <th>ط¥ط¬ط±ط§ط،</th>
+                                                    <th>المهمة</th>
+                                                    <th>الحالة</th>
+                                                    <th>إجراء</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
@@ -3365,9 +3619,9 @@ if (!empty($entries)) {
                                                             <?php echo csrf_input(); ?>
                                                             <input type="hidden" name="action" value="complete_task">
                                                             <input type="hidden" name="task_id" value="<?php echo $task['id']; ?>">
-                                                            <input type="hidden" name="task_notes" value="طھظ… ط§ظ„ط¥طھظ…ط§ظ…">
+                                                            <input type="hidden" name="task_notes" value="تم الإتمام">
                                                             <button type="submit" class="btn btn-xs btn-outline-primary">
-                                                                <i class="fas fa-check me-1"></i>ط¥طھظ…ط§ظ…
+                                                                <i class="fas fa-check me-1"></i>إتمام
                                                             </button>
                                                         </form>
                                                         <?php else: ?>
@@ -3393,21 +3647,21 @@ if (!empty($entries)) {
                      <div class="col-md-6">
                          <div class="card">
                              <div class="card-header bg-primary text-white">
-                                 <h5 class="mb-0"><i class="fas fa-signature me-2"></i>ط§ظ„ط§ط¹طھظ…ط§ط¯ ط§ظ„ظ†ظ‡ط§ط¦ظٹ</h5>
+                                 <h5 class="mb-0"><i class="fas fa-signature me-2"></i>الاعتماد النهائي</h5>
                              </div>
                              <div class="card-body">
                                  <div class="mb-3">
                                      <span class="badge bg-<?php echo $canApprove ? 'success' : 'secondary'; ?>">
-                                         <?php echo $canApprove ? 'ط¬ط§ظ‡ط² ظ„ظ„ط§ط¹طھظ…ط§ط¯' : 'ط¨ط§ظ†طھط¸ط§ط± ط¥طھظ…ط§ظ… ط§ظ„ظ…طھط·ظ„ط¨ط§طھ'; ?>
+                                         <?php echo $canApprove ? 'جاهز للاعتماد' : 'بانتظار إتمام المتطلبات'; ?>
                                      </span>
                                  </div>
                                  <?php if (!empty($approvals)): ?>
                                  <table class="table table-sm table-hover">
                                      <thead>
                                          <tr>
-                                             <th>ط§ظ„طھظˆظ‚ظٹط¹</th>
-                                             <th>ط§ظ„طھط§ط±ظٹط®</th>
-                                             <th>ظ…ظ„ط§ط­ط¸ط§طھ</th>
+                                             <th>التوقيع</th>
+                                             <th>التاريخ</th>
+                                             <th>ملاحظات</th>
                                          </tr>
                                      </thead>
                                      <tbody>
@@ -3426,10 +3680,10 @@ if (!empty($entries)) {
                                      <?php echo csrf_input(); ?>
                                      <input type="hidden" name="action" value="approve">
                                      <div class="mb-2">
-                                         <textarea name="approval_notes" class="form-control" rows="2" placeholder="ظ…ظ„ط§ط­ط¸ط§طھ ط§ظ„ط§ط¹طھظ…ط§ط¯ (ط§ط®طھظٹط§ط±ظٹ)"></textarea>
+                                         <textarea name="approval_notes" class="form-control" rows="2" placeholder="ملاحظات الاعتماد (اختياري)"></textarea>
                                      </div>
-                                     <button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('طھط£ظƒظٹط¯ ط§ظ„ط§ط¹طھظ…ط§ط¯ ط§ظ„ظ†ظ‡ط§ط¦ظٹ?');">
-                                         <i class="fas fa-signature me-1"></i>ط§ط¹طھظ…ط§ط¯ ظ†ظ‡ط§ط¦ظٹ
+                                     <button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('تأكيد الاعتماد النهائي?');">
+                                         <i class="fas fa-signature me-1"></i>اعتماد نهائي
                                      </button>
                                  </form>
                                  <?php endif; ?>
@@ -3440,51 +3694,43 @@ if (!empty($entries)) {
                  <?php endif; ?>
 
                 <div class="card mb-4">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>ط³ط¬ظ„ ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ</h5>
+                    <div class="card-header bg-secondary text-white">
+                        <h5 class="mb-0"><i class="fas fa-history me-2"></i>الفترات المقفلة</h5>
                     </div>
-
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-header bg-secondary text-white">
-                                <h5 class="mb-0"><i class="fas fa-history me-2"></i>ط§ظ„ظپطھط±ط§طھ ط§ظ„ظ…ظ‚ظپظ„ط©</h5>
+                    <div class="card-body">
+                        <?php if (empty($period_locks)): ?>
+                            <p class="text-muted mb-0">لا توجد فترات مقفلة</p>
+                        <?php else: ?>
+                            <div class="table-responsive">
+                                <table class="table table-sm table-hover">
+                                    <thead>
+                                        <tr>
+                                            <th>المؤسسة</th>
+                                            <th>السنة</th>
+                                            <th>الحالة</th>
+                                            <th>مقفول</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($period_locks as $lock): ?>
+                                            <tr>
+                                                <td><?php echo htmlspecialchars($lock['tenant_name']); ?></td>
+                                                <td><?php echo $lock['fiscal_year']; ?></td>
+                                                <td><?php echo $lock['period_type']; ?></td>
+                                                <td>
+                                                    <?php if ($lock['is_locked']): ?>
+                                                        <i class="fas fa-lock text-danger"></i>
+                                                    <?php else: ?>
+                                                        <i class="fas fa-lock-open text-success"></i>
+                                                    <?php endif; ?>
+                                                </td>
+                                            </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
                             </div>
-                            <div class="card-body">
-                                <?php if (empty($period_locks)): ?>
-                                    <p class="text-muted mb-0">ظ„ط§ طھظˆط¬ط¯ ظپطھط±ط§طھ ظ…ظ‚ظپظ„ط©</p>
-                                <?php else: ?>
-                                    <div class="table-responsive">
-                                        <table class="table table-sm table-hover">
-                                            <thead>
-                                                <tr>
-                                                    <th>ط§ظ„ظ…ط¤ط³ط³ط©</th>
-                                                    <th>ط§ظ„ط³ظ†ط©</th>
-                                                    <th>ط§ظ„ط­ط§ظ„ط©</th>
-                                                    <th>ظ…ظ‚ظپظˆظ„</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <?php foreach ($period_locks as $lock): ?>
-                                                    <tr>
-                                                        <td><?php echo htmlspecialchars($lock['tenant_name']); ?></td>
-                                                        <td><?php echo $lock['fiscal_year']; ?></td>
-                                                        <td><?php echo $lock['period_type']; ?></td>
-                                                        <td>
-                                                            <?php if ($lock['is_locked']): ?>
-                                                                <i class="fas fa-lock text-danger"></i>
-                                                            <?php else: ?>
-                                                                <i class="fas fa-lock-open text-success"></i>
-                                                            <?php endif; ?>
-                                                        </td>
-                                                    </tr>
-                                                <?php endforeach; ?>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
-</div>
+                        <?php endif; ?>
+                    </div>
                 </div>
 
                 <?php
@@ -3493,23 +3739,23 @@ if (!empty($entries)) {
                 if ($preValidation): ?>
                 <div class="card mb-4">
                     <div class="card-header <?php echo $preValidation['passed'] ? 'bg-success' : 'bg-danger'; ?> text-white">
-                        <h5 class="mb-0"><i class="fas fa-clipboard-check me-2"></i>ظ†طھط§ط¦ط¬ ظپط­طµ ظ…ط§ ظ‚ط¨ظ„ ط§ظ„ط¥ظ‚ظپط§ظ„</h5>
+                        <h5 class="mb-0"><i class="fas fa-clipboard-check me-2"></i>نتائج فحص ما قبل الإقفال</h5>
                     </div>
                     <div class="card-body">
                         <div class="row mb-3">
                             <div class="col-md-4">
                                 <div class="alert <?php echo $preValidation['passed'] ? 'alert-success' : 'alert-danger'; ?> mb-0">
-                                    <strong>ط§ظ„ظ†طھظٹط¬ط©:</strong>
-                                    <?php echo $preValidation['passed'] ? 'ظ†ط§ط¬ط­' : 'ظپط´ظ„'; ?>
+                                    <strong>النتيجة:</strong>
+                                    <?php echo $preValidation['passed'] ? 'ناجح' : 'فشل'; ?>
                                     <br>
-                                    <small>ظ…ط´ط§ظƒظ„ ط­ط±ط¬ط©: <?php echo $preValidation['critical_issues']; ?></small>
+                                    <small>مشاكل حرجة: <?php echo $preValidation['critical_issues']; ?></small>
                                     <br>
-                                    <small>طھط­ط°ظٹط±ط§طھ: <?php echo $preValidation['warnings']; ?></small>
+                                    <small>تحذيرات: <?php echo $preValidation['warnings']; ?></small>
                                 </div>
                             </div>
                             <div class="col-md-8 text-end">
                                 <a href="?action=pre_validate&tenant_id=<?php echo $tenant_id; ?>&fiscal_year=<?php echo $fiscal_year; ?>" class="btn btn-sm btn-outline-primary">
-                                    <i class="fas fa-refresh me-1"></i>ط¥ط¹ط§ط¯ط© ط§ظ„ظپط­طµ
+                                    <i class="fas fa-refresh me-1"></i>إعادة الفحص
                                 </a>
                             </div>
                         </div>
@@ -3518,11 +3764,11 @@ if (!empty($entries)) {
                             <table class="table table-sm table-hover">
                                 <thead class="table-light">
                                     <tr>
-                                        <th width="40">ط§ظ„ط­ط§ظ„ط©</th>
-                                        <th>ط§ظ„ظپط­طµ</th>
-                                        <th>ط§ظ„ط®ط·ظˆط±ط©</th>
-                                        <th>ط§ظ„طھظپط§طµظٹظ„</th>
-                                        <th>ط§ظ„ط±ط³ط§ظ„ط©</th>
+                                        <th width="40">الحالة</th>
+                                        <th>الفحص</th>
+                                        <th>الخطورة</th>
+                                        <th>التفاصيل</th>
+                                        <th>الرسالة</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -3541,10 +3787,10 @@ if (!empty($entries)) {
                                         default => '<i class="fas fa-check-circle text-success"></i>',
                                     };
                                     $severityLabel = match($check['severity'] ?? 'info') {
-                                        'critical' => '<span class="badge bg-danger">ط­ط±ط¬</span>',
-                                        'warning' => '<span class="badge bg-warning">طھط­ط°ظٹط±</span>',
-                                        'info' => '<span class="badge bg-info">ظ…ط¹ظ„ظˆظ…ط§طھ</span>',
-                                        default => '<span class="badge bg-secondary">ط؛ظٹط± ظ…ط­ط¯ط¯</span>',
+                                        'critical' => '<span class="badge bg-danger">حرج</span>',
+                                        'warning' => '<span class="badge bg-warning">تحذير</span>',
+                                        'info' => '<span class="badge bg-info">معلومات</span>',
+                                        default => '<span class="badge bg-secondary">غير محدد</span>',
                                     };
                                     ?>
                                     <tr class="<?php echo $severityClass; ?>">
@@ -3585,25 +3831,25 @@ if (!empty($entries)) {
 
                 <div class="card mb-4">
                     <div class="card-header">
-                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>ط³ط¬ظ„ ط§ظ„ط¥ظ‚ظپط§ظ„ ط§ظ„ط³ظ†ظˆظٹ</h5>
+                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>سجل الإقفال السنوي</h5>
                     </div>
                     <div class="card-body">
                         <?php if (empty($batches)): ?>
-                            <p class="text-muted mb-0">ظ„ط§ طھظˆط¬ط¯ ط¹ظ…ظ„ظٹط§طھ ط¥ظ‚ظپط§ظ„ ط³ط§ط¨ظ‚ط©</p>
+                            <p class="text-muted mb-0">لا توجد عمليات إقفال سابقة</p>
                         <?php else: ?>
                             <div class="table-responsive">
                                 <table class="table table-hover">
                                     <thead>
                                         <tr>
                                             <th>#</th>
-                                            <th>ط§ظ„ظ…ط±ط¬ط¹</th>
-                                            <th>ط§ظ„ظ…ط¤ط³ط³ط©</th>
-                                            <th>ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط©</th>
-                                            <th>ط§ظ„ط­ط§ظ„ط©</th>
-<th>ط§ظ„ظ…ظ†ظپط°</th>
-                                            <th>طھط§ط±ظٹط® ط§ظ„طھظ†ظپظٹط°</th>
-                                            <th>ط¥ط´ط¹ط§ط±</th>
-                                            <th>ط¥ط¬ط±ط§ط،ط§طھ</th>
+                                            <th>المرجع</th>
+                                            <th>المؤسسة</th>
+                                            <th>السنة المالية</th>
+                                            <th>الحالة</th>
+<th>المنفذ</th>
+                                            <th>تاريخ التنفيذ</th>
+                                            <th>إشعار</th>
+                                            <th>إجراءات</th>
                                         </tr>
                                     </thead>
                                     <tbody>
@@ -3625,7 +3871,7 @@ if (!empty($entries)) {
                                                 <td><?php echo $notificationAt ? date('Y-m-d H:i', strtotime((string) $notificationAt)) : '-'; ?></td>
                                                 <td>
                                                     <a href="?action=batch_details&tenant_id=<?php echo $batch['tenant_id']; ?>&fiscal_year=<?php echo $batch['fiscal_year']; ?>"
-                                                       class="btn btn-xs btn-outline-info" title="ط¹ط±ط¶ ط§ظ„طھظپط§طµظٹظ„">
+                                                       class="btn btn-xs btn-outline-info" title="عرض التفاصيل">
                                                         <i class="fas fa-eye"></i>
                                                     </a>
                                                 </td>
@@ -3641,7 +3887,7 @@ if (!empty($entries)) {
                 <?php if ($action === 'check' && $tenant_id && $fiscal_year): ?>
                 <div class="card">
                     <div class="card-header bg-info text-white">
-                        <h5 class="mb-0">ظپط­طµ ط§ظ„ط­ط§ظ„ط© - ط³ظ†ط© <?php echo $fiscal_year; ?></h5>
+                        <h5 class="mb-0">فحص الحالة - سنة <?php echo $fiscal_year; ?></h5>
                     </div>
                     <div class="card-body">
                         <?php
@@ -3660,7 +3906,7 @@ if (!empty($entries)) {
                             <div class="col-md-4">
                                 <div class="card bg-light">
                                     <div class="card-body">
-                                        <h6 class="text-muted">ط¹ط¯ط¯ ط§ظ„ظ‚ظٹظˆط¯</h6>
+                                        <h6 class="text-muted">عدد القيود</h6>
                                         <h3><?php echo $journalStats['total_entries'] ?? 0; ?></h3>
                                     </div>
                                 </div>
@@ -3668,7 +3914,7 @@ if (!empty($entries)) {
                             <div class="col-md-4">
                                 <div class="card bg-light">
                                     <div class="card-body">
-                                        <h6 class="text-muted">ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ظ…ط¯ظٹظ†</h6>
+                                        <h6 class="text-muted">إجمالي المدين</h6>
                                         <h3><?php echo number_format($journalStats['total_debit'] ?? 0, 2); ?></h3>
                                     </div>
                                 </div>
@@ -3676,7 +3922,7 @@ if (!empty($entries)) {
                             <div class="col-md-4">
                                 <div class="card bg-light">
                                     <div class="card-body">
-                                        <h6 class="text-muted">ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط¯ط§ط¦ظ†</h6>
+                                        <h6 class="text-muted">إجمالي الدائن</h6>
                                         <h3><?php echo number_format($journalStats['total_credit'] ?? 0, 2); ?></h3>
                                     </div>
                                 </div>
@@ -3685,11 +3931,11 @@ if (!empty($entries)) {
                         <div class="mt-3">
                             <?php if ($is_locked): ?>
                                 <div class="alert alert-danger">
-                                    <i class="fas fa-lock me-2"></i>ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© ظ…ظ‚ظپظ„ط© - ظ„ط§ ظٹظ…ظƒظ† ط¥ط¶ط§ظپط© ظ‚ظٹظˆط¯
+                                    <i class="fas fa-lock me-2"></i>السنة المالية مقفلة - لا يمكن إضافة قيود
                                 </div>
                             <?php else: ?>
                                 <div class="alert alert-success">
-                                    <i class="fas fa-lock-open me-2"></i>ط§ظ„ط³ظ†ط© ط§ظ„ظ…ط§ظ„ظٹط© ظ…ظپطھظˆط­ط© - ظٹظ…ظƒظ† ط¥ط¶ط§ظپط© ظ‚ظٹظˆط¯
+                                    <i class="fas fa-lock-open me-2"></i>السنة المالية مفتوحة - يمكن إضافة قيود
                                 </div>
                             <?php endif; ?>
                         </div>

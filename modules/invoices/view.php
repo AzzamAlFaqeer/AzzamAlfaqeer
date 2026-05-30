@@ -100,9 +100,6 @@ include __DIR__ . '/../../includes/header.php';
             <a href="../reports/jasper_report.php?type=invoice&invoice_id=<?php echo (int) $invoice['id']; ?>" class="btn btn-primary" target="_blank">
                 <i class="fas fa-file-pdf me-1"></i> طباعة
             </a>
-            <a href="print.php?id=<?php echo (int) $invoice['id']; ?>" class="btn btn-outline-secondary" target="_blank">
-                <i class="fas fa-print me-1"></i> طباعة تقليدي
-            </a>
             <?php if ((int) ($invoice['is_void'] ?? 0) === 0 && count($activePayments) === 0): ?>
                 <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#voidModal">
                     <i class="fas fa-times me-1"></i> إلغاء الفاتورة

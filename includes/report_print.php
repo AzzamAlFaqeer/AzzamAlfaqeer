@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 
 function is_report_print_mode(): bool
 {
@@ -26,7 +26,7 @@ function report_print_resolve_options(array $options = []): array
             : 'portrait',
         'page_margin' => trim((string) ($options['page_margin'] ?? ($compact ? '5mm' : '12mm'))) ?: '12mm',
         'body_class' => trim((string) ($options['body_class'] ?? '')),
-        'credit_text' => trim((string) ($options['credit_text'] ?? 'طھظ… ط¥ظ†ط´ط§ط، ظ‡ط°ط§ ط§ظ„طھظ‚ط±ظٹط± ط¨ظˆط§ط³ط·ط© ظ†ط¸ط§ظ… ط¥ط¯ط§ط±ط© ظ…ط­ظ„ ط§ظ„طھظ„ظ…ظٹط¹')),
+        'credit_text' => trim((string) ($options['credit_text'] ?? 'تم إنشاء هذا التقرير بواسطة نظام إدارة محل التلميع')),
         'default_font' => trim((string) ($options['default_font'] ?? 'DejaVu Sans')) ?: 'DejaVu Sans',
         'pdf_filename' => trim((string) ($options['pdf_filename'] ?? '')),
         'auto_print' => array_key_exists('auto_print', $options) ? (bool) $options['auto_print'] : true,
@@ -36,7 +36,12 @@ function report_print_resolve_options(array $options = []): array
 
 function report_print_escape(mixed $value): string
 {
-    return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    $text = (string) $value;
+    if (function_exists('app_normalize_utf8')) {
+        $text = (string) app_normalize_utf8($text);
+    }
+
+    return htmlspecialchars($text, ENT_QUOTES, 'UTF-8');
 }
 
 function report_print_text(string $text): string
@@ -53,10 +58,10 @@ function report_print_clean_text(string $text, array $blockedKeywords = []): str
     }
 
     $blockedKeywords = $blockedKeywords !== [] ? $blockedKeywords : [
-        'طھط¹ظ„ظٹظ…ط§طھ',
-        'ظ…ظ„ط§ط­ط¸ط© ط¯ط§ط®ظ„ظٹط©',
-        'ظٹظڈط±ط§ط¬ط¹ ظ…ظ† ظ‚ط¨ظ„',
-        'ظƒظˆط¯ ط§ظ„ط®ط·ط£',
+        'تعليمات',
+        'ملاحظة داخلية',
+        'يراجع من قبل',
+        'كود الخطأ',
         'debug',
         'admin-only',
         'internal note',
@@ -100,7 +105,7 @@ function institution_profile(): array
     }
 
     $profile = [
-        'shop_name_ar' => 'ط§ط³ظ… ط§ظ„ظ…ط¤ط³ط³ط©',
+        'shop_name_ar' => 'اسم المؤسسة',
         'shop_name_en' => 'Institution Name',
         'address_ar' => '',
         'address_en' => '',
@@ -214,16 +219,16 @@ function render_report_print_header(string $title, string $subtitle = '', array 
     $contactItems = [];
     if ($layout['show_contact']) {
         if (trim((string) ($institution['phone'] ?? '')) !== '') {
-            $contactItems[] = 'ط§ظ„ظ‡ط§طھظپ: ' . trim((string) $institution['phone']);
+            $contactItems[] = 'الهاتف: ' . trim((string) $institution['phone']);
         }
         if (trim((string) ($institution['email'] ?? '')) !== '') {
-            $contactItems[] = 'ط§ظ„ط¨ط±ظٹط¯: ' . trim((string) $institution['email']);
+            $contactItems[] = 'البريد: ' . trim((string) $institution['email']);
         }
         if (trim((string) ($institution['commercial_register'] ?? '')) !== '') {
-            $contactItems[] = 'ط§ظ„ط³ط¬ظ„ ط§ظ„طھط¬ط§ط±ظٹ: ' . trim((string) $institution['commercial_register']);
+            $contactItems[] = 'السجل التجاري: ' . trim((string) $institution['commercial_register']);
         }
         if (trim((string) ($institution['tax_number'] ?? '')) !== '') {
-            $contactItems[] = 'ط§ظ„ط±ظ‚ظ… ط§ظ„ط¶ط±ظٹط¨ظٹ: ' . trim((string) $institution['tax_number']);
+            $contactItems[] = 'الرقم الضريبي: ' . trim((string) $institution['tax_number']);
         }
     }
 
@@ -452,8 +457,8 @@ function render_report_print_header(string $title, string $subtitle = '', array 
         <div class="print-shell">
             <?php if ($layout['show_toolbar']): ?>
                 <div class="print-toolbar">
-                    <button type="button" class="btn btn-outline-secondary" onclick="window.close()">ط¥ط؛ظ„ط§ظ‚</button>
-                    <button type="button" class="btn btn-success" onclick="window.print()">ط·ط¨ط§ط¹ط© ط§ظ„ط¢ظ†</button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="window.close()">إغلاق</button>
+                    <button type="button" class="btn btn-success" onclick="window.print()">طباعة الآن</button>
                 </div>
             <?php endif; ?>
 
@@ -468,7 +473,7 @@ function render_report_print_header(string $title, string $subtitle = '', array 
                             <?php if ($logoUrl !== ''): ?>
                                 <img src="<?php echo report_print_escape($logoUrl); ?>" alt="Logo">
                             <?php else: ?>
-                                <div class="institution-logo--placeholder">ط´ط¹ط§ط± ط§ظ„ظ…ط¤ط³ط³ط©</div>
+                                <div class="institution-logo--placeholder">شعار المؤسسة</div>
                             <?php endif; ?>
                         </div>
                     </div>
@@ -492,7 +497,7 @@ function render_report_print_header(string $title, string $subtitle = '', array 
                     <?php if ($subtitle !== ''): ?>
                         <p class="print-subtitle"><?php echo report_print_escape($subtitle); ?></p>
                     <?php endif; ?>
-                    <div class="print-meta">طھط§ط±ظٹط® ط§ظ„ط·ط¨ط§ط¹ط©: <?php echo date('Y-m-d H:i'); ?></div>
+                    <div class="print-meta">تاريخ الطباعة: <?php echo date('Y-m-d H:i'); ?></div>
                 </div>
             <?php endif; ?>
     <?php
@@ -676,7 +681,7 @@ function render_report_table(array $headers, array $rows, callable $rowRenderer,
                 </tbody>
             </table>
         <?php else: ?>
-            <div class="<?php echo report_print_escape($class); ?>__note">ظ„ط§ طھظˆط¬ط¯ ط¨ظٹط§ظ†ط§طھ ظ„ظ„ط¹ط±ط¶ ظپظٹ ظ‡ط°ط§ ط§ظ„ظ‚ط³ظ….</div>
+            <div class="<?php echo report_print_escape($class); ?>__note">لا توجد بيانات للعرض في هذا القسم.</div>
         <?php endif; ?>
     </div>
     <?php

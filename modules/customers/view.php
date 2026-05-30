@@ -155,7 +155,7 @@ try {
             </a>
         <?php endif; ?>
         <a href="<?php echo htmlspecialchars($printUrl); ?>" target="_blank" class="btn btn-outline-secondary">
-            <i class="fas fa-print ms-1"></i> طباعة تقليدي
+            <i class="fas fa-print ms-1"></i> طباعة
         </a>
     </div>
 </div>

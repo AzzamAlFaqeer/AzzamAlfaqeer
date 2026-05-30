@@ -48,6 +48,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
         }
         
+        $accountCodes = array_values($accountCodes);
+        $debits = array_values($debits);
+        $credits = array_values($credits);
+        $lineDescriptions = array_values($lineDescriptions);
+        
         for ($i = 0; $i < count($accountCodes); $i++) {
             $code = trim($accountCodes[$i] ?? '');
             $debit = round((float) ($debits[$i] ?? 0), 2);
@@ -136,7 +141,7 @@ $accounts = $accountsStmt->fetchAll();
                         <?php endif; ?>
                         
                         <form method="POST" id="entryForm">
-                            <?php echo csrf_token_field(); ?>
+                            <?php echo csrf_input(); ?>
                             <input type="hidden" name="action" value="save">
                             
                             <div class="row mb-4">

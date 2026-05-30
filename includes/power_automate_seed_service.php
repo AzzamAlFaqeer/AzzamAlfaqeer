@@ -43,7 +43,23 @@ function pa_seed_random_money(float $min, float $max): float
     return round($value, 2);
 }
 
-function pa_seed_resolve_admin_user(PDO $pdo, int $tenantId): int
+function pa_seed_resolve_admin_password(array $options): string
+{
+    $password = trim((string) ($options['admin_password'] ?? ''));
+    if ($password === '') {
+        $password = trim((string) getenv('POWER_AUTOMATE_DEFAULT_ADMIN_PASSWORD'));
+    }
+
+    if ($password === '') {
+        throw new RuntimeException(
+            'No active admin user exists for this tenant. Provide admin_password in the payload or set POWER_AUTOMATE_DEFAULT_ADMIN_PASSWORD.'
+        );
+    }
+
+    return $password;
+}
+
+function pa_seed_resolve_admin_user(PDO $pdo, int $tenantId, array $options = []): int
 {
     $stmt = $pdo->prepare("SELECT id FROM users WHERE tenant_id = ? AND role = 'admin' AND is_active = 1 ORDER BY id ASC LIMIT 1");
     $stmt->execute([$tenantId]);
@@ -52,13 +68,27 @@ function pa_seed_resolve_admin_user(PDO $pdo, int $tenantId): int
         return $adminId;
     }
 
-    $passwordHash = password_hash('admin123', PASSWORD_DEFAULT);
+    $username = trim((string) ($options['admin_username'] ?? ''));
+    $fullName = trim((string) ($options['admin_full_name'] ?? ''));
+    $email = trim((string) ($options['admin_email'] ?? ''));
+    $passwordHash = password_hash(pa_seed_resolve_admin_password($options), PASSWORD_DEFAULT);
+
+    if ($username === '') {
+        $username = 'admin';
+    }
+    if ($fullName === '') {
+        $fullName = 'System Admin';
+    }
+    if ($email === '') {
+        $email = 'admin@tenant.local';
+    }
+
     $insert = $pdo->prepare("
         INSERT INTO users (tenant_id, username, password, full_name, email, role, is_active)
         VALUES (?, ?, ?, ?, ?, 'admin', 1)
         ON CONFLICT (tenant_id, username) DO NOTHING
     ");
-    $insert->execute([$tenantId, 'admin', $passwordHash, 'System Admin', 'admin@tenant.local']);
+    $insert->execute([$tenantId, $username, $passwordHash, $fullName, $email]);
 
     $stmt->execute([$tenantId]);
     $adminId = (int) $stmt->fetchColumn();
@@ -598,7 +628,7 @@ function pa_seed_execute(PDO $pdo, array $options): array
         pa_seed_clear_transactions($pdo, $tenantId);
     }
 
-    $adminId = pa_seed_resolve_admin_user($pdo, $tenantId);
+    $adminId = pa_seed_resolve_admin_user($pdo, $tenantId, $options);
     $master = pa_seed_prepare_master_data($pdo, $tenantId, $adminId);
     $periodUpdates = pa_seed_ensure_periods($pdo, $tenantId, $fiscalYear, $nextYearMonths);
 
