@@ -232,7 +232,7 @@ include '../../includes/header.php';
                                     </option>
                                     <?php endforeach; ?>
                                 </select>
-                                <small class="text-muted" id="customerCreditHint">الذمة الحالية: 0.00 ر.س</small>
+                                <small class="text-muted" id="customerCreditHint">الذمة الحالية: 0.00 <?= currency_symbol() ?></small>
                             </div>
 
                             <div class="col-md-6 mb-3">
@@ -288,7 +288,7 @@ include '../../includes/header.php';
                                         data-name="<?php echo htmlspecialchars($service['name']); ?>"
                                         data-price="<?php echo (float) $service['price']; ?>"
                                     >
-                                        <?php echo htmlspecialchars($service['name']); ?> - <?php echo number_format($service['price'], 2); ?> ر.س
+                                        <?php echo htmlspecialchars($service['name']); ?> - <?php echo format_amount($service['price']); ?>
                                     </option>
                                     <?php endforeach; ?>
                                 </select>
@@ -352,7 +352,7 @@ include '../../includes/header.php';
                         <div class="card-body">
                             <div class="mb-3">
                                 <label class="form-label">الإجمالي قبل الخصم</label>
-                                <div class="h5" id="displaySubtotal">0.00 ر.س</div>
+                                <div class="h5" id="displaySubtotal">0.00 <?= currency_symbol() ?></div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">الخصم</label>
@@ -360,7 +360,7 @@ include '../../includes/header.php';
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">إجمالي الفاتورة</label>
-                                <div class="h4 text-primary" id="displayTotal">0.00 ر.س</div>
+                                <div class="h4 text-primary" id="displayTotal">0.00 <?= currency_symbol() ?></div>
                             </div>
                         </div>
                     </div>
@@ -378,11 +378,11 @@ include '../../includes/header.php';
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">إجمالي المدفوع</label>
-                                <div class="h5 text-success" id="displayPaid">0.00 ر.س</div>
+                                <div class="h5 text-success" id="displayPaid">0.00 <?= currency_symbol() ?></div>
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">الأجل المتبقي</label>
-                                <div class="h5 text-danger" id="displayCredit">0.00 ر.س</div>
+                                <div class="h5 text-danger" id="displayCredit">0.00 <?= currency_symbol() ?></div>
                             </div>
                         </div>
                     </div>
@@ -400,6 +400,7 @@ include '../../includes/header.php';
 <script>
 let items = <?php echo json_encode($initialItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?> || [];
 const requireEmployeeForInvoice = <?php echo $requireEmployeeForInvoice ? 'true' : 'false'; ?>;
+const currencySymbol = <?php echo json_encode(currency_symbol(), JSON_UNESCAPED_UNICODE); ?>;
 
 function closeCenterNotice() {
     const notice = document.getElementById('posCenterNotice');
@@ -473,13 +474,13 @@ function renderItems() {
                 <td>${item.car_plate || '-'}</td>
                 <td>${item.quantity}</td>
                 <td>${Number(item.price).toFixed(2)}</td>
-                <td class="fw-bold">${Number(item.total).toFixed(2)} ر.س</td>
+                <td class="fw-bold">${Number(item.total).toFixed(2)} ${currencySymbol}</td>
                 <td><button type="button" class="btn btn-sm btn-outline-danger" onclick="removeItem(${index})">حذف</button></td>
             </tr>
         `;
     });
 
-    document.getElementById('displaySubtotal').textContent = subtotal.toFixed(2) + ' ر.س';
+    document.getElementById('displaySubtotal').textContent = subtotal.toFixed(2) + ' ' + currencySymbol;
     document.getElementById('kpiItemsCount').textContent = items.length.toString();
     syncItems();
     updateWorkflowSteps();
@@ -495,10 +496,10 @@ function calculateTotals() {
     const paid = cash + network;
     const credit = Math.max(0, total - paid);
 
-    document.getElementById('displaySubtotal').textContent = subtotal.toFixed(2) + ' ر.س';
-    document.getElementById('displayTotal').textContent = total.toFixed(2) + ' ر.س';
-    document.getElementById('displayPaid').textContent = paid.toFixed(2) + ' ر.س';
-    document.getElementById('displayCredit').textContent = credit.toFixed(2) + ' ر.س';
+    document.getElementById('displaySubtotal').textContent = subtotal.toFixed(2) + ' ' + currencySymbol;
+    document.getElementById('displayTotal').textContent = total.toFixed(2) + ' ' + currencySymbol;
+    document.getElementById('displayPaid').textContent = paid.toFixed(2) + ' ' + currencySymbol;
+    document.getElementById('displayCredit').textContent = credit.toFixed(2) + ' ' + currencySymbol;
 }
 
 function resetInvoiceForm() {
@@ -506,7 +507,7 @@ function resetInvoiceForm() {
         window.__posSubmitting = false;
         items = [];
         document.getElementById('invoiceForm').reset();
-        document.getElementById('customerCreditHint').textContent = 'الذمة الحالية: 0.00 ر.س';
+        document.getElementById('customerCreditHint').textContent = 'الذمة الحالية: 0.00 ' + currencySymbol;
         renderItems();
         notify('تمت تهيئة فاتورة جديدة', 'info');
     };
@@ -573,7 +574,7 @@ document.getElementById('serviceSelect').addEventListener('change', function () 
 document.getElementById('customerSelect').addEventListener('change', function () {
     const option = this.options[this.selectedIndex];
     const currentCredit = option.value ? parseFloat(option.dataset.credit || '0') : 0;
-    document.getElementById('customerCreditHint').textContent = 'الذمة الحالية: ' + currentCredit.toFixed(2) + ' ر.س';
+    document.getElementById('customerCreditHint').textContent = 'الذمة الحالية: ' + currentCredit.toFixed(2) + ' ' + currencySymbol;
     updateWorkflowSteps();
 });
 

@@ -106,7 +106,7 @@ $suppliers = $suppliersStmt->fetchAll();
                         <div class="card bucket-current">
                             <div class="card-body text-center">
                                 <div class="text-muted small">حالي</div>
-                                <div class="fs-5"><?php echo number_format($summary['current'], 2); ?></div>
+                                <div class="fs-5"><?php echo format_amount((float) $summary['current']); ?></div>
                             </div>
                         </div>
                     </div>
@@ -114,7 +114,7 @@ $suppliers = $suppliersStmt->fetchAll();
                         <div class="card bucket-30">
                             <div class="card-body text-center">
                                 <div class="text-muted small">1-30 يوم</div>
-                                <div class="fs-5"><?php echo number_format($summary['days_30'], 2); ?></div>
+                                <div class="fs-5"><?php echo format_amount((float) $summary['days_30']); ?></div>
                             </div>
                         </div>
                     </div>
@@ -122,7 +122,7 @@ $suppliers = $suppliersStmt->fetchAll();
                         <div class="card bucket-60">
                             <div class="card-body text-center">
                                 <div class="text-muted small">31-60 يوم</div>
-                                <div class="fs-5"><?php echo number_format($summary['days_60'], 2); ?></div>
+                                <div class="fs-5"><?php echo format_amount((float) $summary['days_60']); ?></div>
                             </div>
                         </div>
                     </div>
@@ -130,7 +130,7 @@ $suppliers = $suppliersStmt->fetchAll();
                         <div class="card bucket-90">
                             <div class="card-body text-center">
                                 <div class="text-muted small">61-90 يوم</div>
-                                <div class="fs-5"><?php echo number_format($summary['days_90'], 2); ?></div>
+                                <div class="fs-5"><?php echo format_amount((float) $summary['days_90']); ?></div>
                             </div>
                         </div>
                     </div>
@@ -138,7 +138,7 @@ $suppliers = $suppliersStmt->fetchAll();
                         <div class="card bucket-over90">
                             <div class="card-body text-center">
                                 <div class="text-muted small">+90 يوم</div>
-                                <div class="fs-5"><?php echo number_format($summary['over_90'], 2); ?></div>
+                                <div class="fs-5"><?php echo format_amount((float) $summary['over_90']); ?></div>
                             </div>
                         </div>
                     </div>
@@ -146,7 +146,7 @@ $suppliers = $suppliersStmt->fetchAll();
                         <div class="card bg-dark text-white">
                             <div class="card-body text-center">
                                 <div class="small">الإجمالي</div>
-                                <div class="fs-5"><?php echo number_format($summary['total'], 2); ?></div>
+                                <div class="fs-5"><?php echo format_amount((float) $summary['total']); ?></div>
                             </div>
                         </div>
                     </div>
@@ -176,9 +176,9 @@ $suppliers = $suppliersStmt->fetchAll();
                                         <td><?php echo htmlspecialchars($p['purchase_number']); ?></td>
                                         <td><?php echo htmlspecialchars($p['purchase_date']); ?></td>
                                         <td><?php echo $days; ?></td>
-                                        <td class="text-end"><?php echo number_format($p['total_amount'], 2); ?></td>
-                                        <td class="text-end"><?php echo number_format($p['paid_amount'], 2); ?></td>
-                                        <td class="text-end"><?php echo number_format($p['remaining_amount'], 2); ?></td>
+                                        <td class="text-end"><?php echo format_amount((float) $p['total_amount']); ?></td>
+                                        <td class="text-end"><?php echo format_amount((float) $p['paid_amount']); ?></td>
+                                        <td class="text-end"><?php echo format_amount((float) $p['remaining_amount']); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>

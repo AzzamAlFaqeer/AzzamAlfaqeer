@@ -15,8 +15,71 @@ function format_date_ar($date, $format = 'Y-m-d') {
 function format_datetime_ar($datetime) {
     return format_date_ar($datetime, 'Y-m-d H:i');
 }
-function format_currency($amount, $currency = 'SAR') {
+function format_currency($amount, $currency = 'ر.س') {
     return number_format($amount, 2, '.', ',') . ' ' . $currency;
+}
+
+function get_currency_settings($context = null, ?int $tenantId = null) {
+    static $cache = [];
+
+    $pdo = null;
+    if ($context instanceof PDO) {
+        $pdo = $context;
+    } elseif (is_int($context) || (is_string($context) && ctype_digit($context))) {
+        $tenantId = (int) $context;
+    }
+
+    if ($tenantId === null) {
+        $tenantId = function_exists('current_tenant_id') ? current_tenant_id() : 0;
+    }
+
+    $cacheKey = 'tenant:' . max(0, $tenantId);
+    if (array_key_exists($cacheKey, $cache)) {
+        return $cache[$cacheKey];
+    }
+
+    $code = 'SAR';
+    $symbol = 'ر.س';
+
+    if ($pdo === null && isset($GLOBALS['pdo']) && $GLOBALS['pdo'] instanceof PDO) {
+        $pdo = $GLOBALS['pdo'];
+    }
+
+    if ($pdo instanceof PDO && $tenantId > 0) {
+        try {
+            $stmt = $pdo->prepare("
+                SELECT currency_code, currency_symbol
+                FROM institution_settings
+                WHERE tenant_id = ?
+                LIMIT 1
+            ");
+            $stmt->execute([$tenantId]);
+            $row = $stmt->fetch(PDO::FETCH_ASSOC);
+            if ($row) {
+                $code = (string) ($row['currency_code'] ?? 'SAR');
+                $symbol = (string) ($row['currency_symbol'] ?? 'ر.س');
+            }
+        } catch (Throwable $e) {
+        }
+    }
+
+    return $cache[$cacheKey] = ['code' => $code, 'symbol' => $symbol];
+}
+
+function currency_symbol($context = null, ?int $tenantId = null) {
+    return get_currency_settings($context, $tenantId)['symbol'];
+}
+
+function currency_code($context = null, ?int $tenantId = null) {
+    return get_currency_settings($context, $tenantId)['code'];
+}
+
+function format_amount($amount, $context = null, ?int $tenantId = null) {
+    return format_currency($amount, currency_symbol($context, $tenantId));
+}
+
+function format_amount_for_tenant($amount, int $tenantId, $context = null) {
+    return format_currency($amount, currency_symbol($context, $tenantId));
 }
 function arabic_to_english($string) {
     $arabic_numerals = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];

@@ -147,7 +147,7 @@ include '../../includes/header.php';
                 <div class="card h-100 border-0 shadow-sm">
                     <div class="card-body">
                         <div class="text-muted mb-2">إجمالي المديونية الحالية</div>
-                        <div class="fs-4 fw-bold text-danger"><?php echo number_format((float) ($customerSummary['total_due'] ?? 0), 2); ?> ر.س</div>
+                        <div class="fs-4 fw-bold text-danger"><?php echo format_amount((float) ($customerSummary['total_due'] ?? 0)); ?></div>
                     </div>
                 </div>
             </div>
@@ -207,9 +207,9 @@ include '../../includes/header.php';
                                         <td class="fw-semibold"><?php echo htmlspecialchars($invoice['invoice_number']); ?></td>
                                         <td><?php echo htmlspecialchars(date('Y-m-d', strtotime($invoice['invoice_date']))); ?></td>
                                         <td><?php echo htmlspecialchars($invoice['plate_number'] ?: '-'); ?></td>
-                                        <td><?php echo number_format((float) $invoice['total_amount'], 2); ?> ر.س</td>
-                                        <td><?php echo number_format((float) $invoice['cash_paid'] + (float) $invoice['network_paid'], 2); ?> ر.س</td>
-                                        <td class="text-danger fw-bold"><?php echo number_format((float) $invoice['remaining_credit'], 2); ?> ر.س</td>
+                                        <td><?php echo format_amount((float) $invoice['total_amount']); ?></td>
+                                        <td><?php echo format_amount((float) $invoice['cash_paid'] + (float) $invoice['network_paid']); ?></td>
+                                        <td class="text-danger fw-bold"><?php echo format_amount((float) $invoice['remaining_credit']); ?></td>
                                         <td>
                                             <input
                                                 type="number"
@@ -230,7 +230,7 @@ include '../../includes/header.php';
                             <tfoot>
                                 <tr>
                                     <th colspan="5" class="text-start">إجمالي السداد المحدد</th>
-                                    <th colspan="2"><span id="selectedTotal" class="fw-bold text-success">0.00 ر.س</span></th>
+                                    <th colspan="2"><span id="selectedTotal" class="fw-bold text-success"><?= format_amount(0) ?></span></th>
                                 </tr>
                             </tfoot>
                         </table>
@@ -262,7 +262,7 @@ function updateTotals() {
             total += value;
         }
     });
-    document.getElementById('selectedTotal').textContent = total.toFixed(2) + ' ر.س';
+    document.getElementById('selectedTotal').textContent = total.toFixed(2) + ' ' + <?= json_encode(currency_symbol()) ?>;
 }
 
 function clearAllocations() {

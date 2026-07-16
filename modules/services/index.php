@@ -327,7 +327,7 @@ include '../../includes/header.php';
                                     </td>
                                     <td><?php echo htmlspecialchars($service['department_name'] ?? '-'); ?></td>
                                     <td><?php echo htmlspecialchars(substr($service['description'] ?? '', 0, 50)) . '...'; ?></td>
-                                    <td class="fw-bold text-primary"><?php echo number_format($service['price'], 2); ?> ر.س</td>
+                                    <td class="fw-bold text-primary"><?php echo format_amount((float) $service['price']); ?></td>
                                     <td>
                                         <?php if ($service['is_fixed_price']): ?>
                                             <span class="badge bg-success">ثابت</span>
@@ -414,7 +414,7 @@ include '../../includes/header.php';
                             <textarea class="form-control" name="description" id="serviceDescription" rows="2"></textarea>
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label class="form-label">السعر (ر.س) <span class="text-danger">*</span></label>
+                            <label class="form-label">السعر (<?php echo htmlspecialchars(currency_symbol()); ?>) <span class="text-danger">*</span></label>
                             <input type="number" class="form-control" name="price" id="servicePrice" step="0.01" min="0" required>
                         </div>
                         <div class="col-md-4 mb-3">

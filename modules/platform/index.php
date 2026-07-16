@@ -477,7 +477,7 @@ include __DIR__ . '/../../includes/header.php';
         <article class="platform-stat platform-stat--warning">
             <div class="platform-stat__icon"><i class="fas fa-money-bill-wave"></i></div>
             <div class="platform-stat__body">
-                <div class="platform-stat__value"><?php echo number_format((float) $stats['expenses_month'], 0); ?> ر.س</div>
+                <div class="platform-stat__value"><?php echo number_format((float) $stats['expenses_month'], 0); ?></div>
                 <div class="platform-stat__label">مصروفات الشهر</div>
             </div>
         </article>
@@ -563,7 +563,7 @@ include __DIR__ . '/../../includes/header.php';
                                         </td>
                                         <td><?php echo (int) ($tenantStats['users_count'] ?? 0); ?></td>
                                         <td><?php echo (int) ($tenantStats['invoices_month'] ?? 0); ?></td>
-                                        <td><strong><?php echo number_format((float) ($tenantStats['revenue_month'] ?? 0), 0); ?> ر.س</strong></td>
+                                        <td><strong><?php echo number_format((float) ($tenantStats['revenue_month'] ?? 0), 0); ?></strong></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>

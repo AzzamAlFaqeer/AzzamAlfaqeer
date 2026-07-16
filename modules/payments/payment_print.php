@@ -71,7 +71,7 @@ render_report_print_header('سند صرف عام', 'رقم السند: ' . ($vou
     </section>
 
     <section class="report-pro__stats">
-        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي مبلغ السند</div><div class="report-pro__stat-value"><?php echo number_format((float) $voucher['amount'], 2); ?> ر.س</div><div class="report-pro__stat-sub">المبلغ المصروف</div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي مبلغ السند</div><div class="report-pro__stat-value"><?php echo format_amount((float) $voucher['amount']); ?></div><div class="report-pro__stat-sub">المبلغ المصروف</div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">صرفنا إلى</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars($voucher['paid_to_name'] ?: '-'); ?></div><div class="report-pro__stat-sub">الطرف المستفيد</div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">الحساب المقابل</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars(($voucher['account_code'] ?? '') . ' - ' . ($voucher['account_name'] ?? '')); ?></div><div class="report-pro__stat-sub">الحساب المحاسبي المستخدم</div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">رقم المرجع</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars($voucher['reference_number'] ?: '-'); ?></div><div class="report-pro__stat-sub">مرجع العملية إن وجد</div></div>

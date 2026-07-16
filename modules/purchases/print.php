@@ -51,10 +51,10 @@ ob_start();
 ?>
 <div class="report-doc__stats">
     <?php
-    render_report_stat('الإجمالي', number_format((float) $purchase['total_amount'], 2) . ' ر.س', 'قيمة فاتورة الشراء');
-    render_report_stat('كاش', number_format((float) $purchase['cash_paid'], 2) . ' ر.س', 'المدفوع نقدًا');
-    render_report_stat('شبكة', number_format((float) $purchase['network_paid'], 2) . ' ر.س', 'المدفوع عبر الشبكة');
-    render_report_stat('المتبقي', number_format((float) $purchase['remaining_amount'], 2) . ' ر.س', 'الرصيد الحالي', (float) $purchase['remaining_amount'] > 0);
+    render_report_stat('الإجمالي', format_amount((float) $purchase['total_amount']), 'قيمة فاتورة الشراء');
+    render_report_stat('كاش', format_amount((float) $purchase['cash_paid']), 'المدفوع نقدًا');
+    render_report_stat('شبكة', format_amount((float) $purchase['network_paid']), 'المدفوع عبر الشبكة');
+    render_report_stat('المتبقي', format_amount((float) $purchase['remaining_amount']), 'الرصيد الحالي', (float) $purchase['remaining_amount'] > 0);
     ?>
 </div>
 <?php
@@ -99,8 +99,8 @@ ob_start();
                         <td><?php echo $index + 1; ?></td>
                         <td><?php echo report_print_escape($item['item_name']); ?></td>
                         <td><?php echo number_format((float) $item['quantity'], 3); ?></td>
-                        <td><?php echo number_format((float) $item['unit_cost'], 2); ?> ر.س</td>
-                        <td><?php echo number_format((float) $item['total_cost'], 2); ?> ر.س</td>
+                        <td><?php echo format_amount((float) $item['unit_cost']); ?></td>
+                        <td><?php echo format_amount((float) $item['total_cost']); ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -123,9 +123,9 @@ ob_start();
 ?>
 <div class="report-doc__grid">
     <?php
-    render_report_meta_card('الإجمالي', number_format((float) $purchase['total_amount'], 2) . ' ر.س');
-    render_report_meta_card('المدفوع', number_format($totalPaid, 2) . ' ر.س');
-    render_report_meta_card('المتبقي', number_format((float) $purchase['remaining_amount'], 2) . ' ر.س');
+    render_report_meta_card('الإجمالي', format_amount((float) $purchase['total_amount']));
+    render_report_meta_card('المدفوع', format_amount((float) $totalPaid));
+    render_report_meta_card('المتبقي', format_amount((float) $purchase['remaining_amount']));
     render_report_meta_card('عدد البنود', (string) count($items));
     ?>
 </div>

@@ -109,10 +109,10 @@ ob_start();
 ?>
 <div class="report-doc__stats">
     <?php
-    render_report_stat('افتتاحي مدين', number_format($totals['opening_debit'], 2) . ' ر.س', '', false, 'report-doc');
-    render_report_stat('افتتاحي دائن', number_format($totals['opening_credit'], 2) . ' ر.س', '', true, 'report-doc');
-    render_report_stat('حركة مدين', number_format($totals['period_debit'], 2) . ' ر.س', '', false, 'report-doc');
-    render_report_stat('حركة دائن', number_format($totals['period_credit'], 2) . ' ر.س', '', true, 'report-doc');
+    render_report_stat('افتتاحي مدين', format_amount((float) $totals['opening_debit']), '', false, 'report-doc');
+    render_report_stat('افتتاحي دائن', format_amount((float) $totals['opening_credit']), '', true, 'report-doc');
+    render_report_stat('حركة مدين', format_amount((float) $totals['period_debit']), '', false, 'report-doc');
+    render_report_stat('حركة دائن', format_amount((float) $totals['period_credit']), '', true, 'report-doc');
     ?>
 </div>
 <?php
@@ -131,16 +131,16 @@ ob_start();
                         <td><?php echo htmlspecialchars((string) $row['account_code']); ?></td>
                         <td><?php echo htmlspecialchars((string) $row['account_name']); ?></td>
                         <td><?php echo htmlspecialchars((string) $row['account_type']); ?></td>
-                        <td><?php echo number_format((float) $row['opening_debit'], 2); ?></td>
-                        <td><?php echo number_format((float) $row['opening_credit'], 2); ?></td>
-                        <td><?php echo number_format((float) $row['period_debit'], 2); ?></td>
-                        <td><?php echo number_format((float) $row['period_credit'], 2); ?></td>
-                        <td><?php echo number_format((float) $row['closing_debit'], 2); ?></td>
-                        <td><?php echo number_format((float) $row['closing_credit'], 2); ?></td>
+                        <td><?php echo format_amount((float) $row['opening_debit']); ?></td>
+                        <td><?php echo format_amount((float) $row['opening_credit']); ?></td>
+                        <td><?php echo format_amount((float) $row['period_debit']); ?></td>
+                        <td><?php echo format_amount((float) $row['period_credit']); ?></td>
+                        <td><?php echo format_amount((float) $row['closing_debit']); ?></td>
+                        <td><?php echo format_amount((float) $row['closing_credit']); ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
-            <tfoot><tr><th colspan="3">الإجماليات</th><td><?php echo number_format($totals['opening_debit'], 2); ?></td><td><?php echo number_format($totals['opening_credit'], 2); ?></td><td><?php echo number_format($totals['period_debit'], 2); ?></td><td><?php echo number_format($totals['period_credit'], 2); ?></td><td><?php echo number_format($totals['closing_debit'], 2); ?></td><td><?php echo number_format($totals['closing_credit'], 2); ?></td></tr></tfoot>
+            <tfoot><tr><th colspan="3">الإجماليات</th><td><?php echo format_amount((float) $totals['opening_debit']); ?></td><td><?php echo format_amount((float) $totals['opening_credit']); ?></td><td><?php echo format_amount((float) $totals['period_debit']); ?></td><td><?php echo format_amount((float) $totals['period_credit']); ?></td><td><?php echo format_amount((float) $totals['closing_debit']); ?></td><td><?php echo format_amount((float) $totals['closing_credit']); ?></td></tr></tfoot>
         </table>
     <?php else: ?>
         <?php render_report_note('لا توجد بيانات لعرضها في ميزان المراجعة.', 'report-doc'); ?>
@@ -181,9 +181,9 @@ render_report_print_footer(true, ['compact' => true, 'show_toolbar' => false]);
     </div>
 
     <div class="row mb-4">
-        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي أرصدة الافتتاح</div><div class="h5 mb-1 text-primary">مدين <?php echo number_format($totals['opening_debit'], 2); ?></div><div class="h5 text-danger">دائن <?php echo number_format($totals['opening_credit'], 2); ?></div></div></div></div>
-        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي حركة الفترة</div><div class="h5 mb-1 text-success">مدين <?php echo number_format($totals['period_debit'], 2); ?></div><div class="h5 text-danger">دائن <?php echo number_format($totals['period_credit'], 2); ?></div></div></div></div>
-        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي أرصدة الختام</div><div class="h5 mb-1 text-primary">مدين <?php echo number_format($totals['closing_debit'], 2); ?></div><div class="h5 text-danger">دائن <?php echo number_format($totals['closing_credit'], 2); ?></div></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي أرصدة الافتتاح</div><div class="h5 mb-1 text-primary">مدين <?php echo format_amount((float) $totals['opening_debit']); ?></div><div class="h5 text-danger">دائن <?php echo format_amount((float) $totals['opening_credit']); ?></div></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي حركة الفترة</div><div class="h5 mb-1 text-success">مدين <?php echo format_amount((float) $totals['period_debit']); ?></div><div class="h5 text-danger">دائن <?php echo format_amount((float) $totals['period_credit']); ?></div></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي أرصدة الختام</div><div class="h5 mb-1 text-primary">مدين <?php echo format_amount((float) $totals['closing_debit']); ?></div><div class="h5 text-danger">دائن <?php echo format_amount((float) $totals['closing_credit']); ?></div></div></div></div>
     </div>
 
     <div class="card">
@@ -199,15 +199,15 @@ render_report_print_footer(true, ['compact' => true, 'show_toolbar' => false]);
                                     <td><?php echo htmlspecialchars((string) $row['account_code']); ?></td>
                                     <td><?php echo htmlspecialchars((string) $row['account_name']); ?></td>
                                     <td><?php echo htmlspecialchars((string) $row['account_type']); ?></td>
-                                    <td><?php echo number_format((float) $row['opening_debit'], 2); ?></td>
-                                    <td><?php echo number_format((float) $row['opening_credit'], 2); ?></td>
-                                    <td><?php echo number_format((float) $row['period_debit'], 2); ?></td>
-                                    <td><?php echo number_format((float) $row['period_credit'], 2); ?></td>
-                                    <td><?php echo number_format((float) $row['closing_debit'], 2); ?></td>
-                                    <td><?php echo number_format((float) $row['closing_credit'], 2); ?></td>
+                                    <td><?php echo format_amount((float) $row['opening_debit']); ?></td>
+                                    <td><?php echo format_amount((float) $row['opening_credit']); ?></td>
+                                    <td><?php echo format_amount((float) $row['period_debit']); ?></td>
+                                    <td><?php echo format_amount((float) $row['period_credit']); ?></td>
+                                    <td><?php echo format_amount((float) $row['closing_debit']); ?></td>
+                                    <td><?php echo format_amount((float) $row['closing_credit']); ?></td>
                                 </tr>
                             <?php endforeach; ?>
-                            <tr class="table-light fw-bold"><td colspan="3">الإجماليات</td><td><?php echo number_format($totals['opening_debit'], 2); ?></td><td><?php echo number_format($totals['opening_credit'], 2); ?></td><td><?php echo number_format($totals['period_debit'], 2); ?></td><td><?php echo number_format($totals['period_credit'], 2); ?></td><td><?php echo number_format($totals['closing_debit'], 2); ?></td><td><?php echo number_format($totals['closing_credit'], 2); ?></td></tr>
+                            <tr class="table-light fw-bold"><td colspan="3">الإجماليات</td><td><?php echo format_amount((float) $totals['opening_debit']); ?></td><td><?php echo format_amount((float) $totals['opening_credit']); ?></td><td><?php echo format_amount((float) $totals['period_debit']); ?></td><td><?php echo format_amount((float) $totals['period_credit']); ?></td><td><?php echo format_amount((float) $totals['closing_debit']); ?></td><td><?php echo format_amount((float) $totals['closing_credit']); ?></td></tr>
                         </tbody>
                     </table>
                 </div>

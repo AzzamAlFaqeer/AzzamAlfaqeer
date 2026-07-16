@@ -411,8 +411,8 @@ render_report_print_header('فاتورة خدمة', 'رقم الفاتورة: ' 
                     <tr>
                         <td><?php echo report_print_escape((string) ($item['item_name'] ?? '-')); ?></td>
                         <td class="num"><?php echo number_format((float) ($item['quantity'] ?? 0), 2); ?></td>
-                        <td class="num"><?php echo number_format((float) ($item['unit_price'] ?? 0), 2); ?> ر.س</td>
-                        <td class="num"><?php echo number_format((float) ($item['total_price'] ?? 0), 2); ?> ر.س</td>
+                        <td class="num"><?php echo format_amount((float) ($item['unit_price'] ?? 0)); ?></td>
+                        <td class="num"><?php echo format_amount((float) ($item['total_price'] ?? 0)); ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
@@ -421,7 +421,7 @@ render_report_print_header('فاتورة خدمة', 'رقم الفاتورة: ' 
                     <th>عدد البنود</th>
                     <td class="num"><?php echo count($items); ?></td>
                     <th>الإجمالي</th>
-                    <td class="num"><?php echo number_format((float) ($invoice['total_amount'] ?? 0), 2); ?> ر.س</td>
+                    <td class="num"><?php echo format_amount((float) ($invoice['total_amount'] ?? 0)); ?></td>
                 </tr>
             </tfoot>
         </table>
@@ -430,19 +430,19 @@ render_report_print_header('فاتورة خدمة', 'رقم الفاتورة: ' 
     <div class="invoice-doc__summary">
         <div class="invoice-doc__summary-item">
             <div class="invoice-doc__summary-label">إجمالي الفاتورة</div>
-            <div class="invoice-doc__summary-value"><?php echo number_format((float) ($invoice['total_amount'] ?? 0), 2); ?> ر.س</div>
+            <div class="invoice-doc__summary-value"><?php echo format_amount((float) ($invoice['total_amount'] ?? 0)); ?></div>
         </div>
         <div class="invoice-doc__summary-item">
             <div class="invoice-doc__summary-label">المدفوع نقدًا</div>
-            <div class="invoice-doc__summary-value"><?php echo number_format($cashPaid, 2); ?> ر.س</div>
+            <div class="invoice-doc__summary-value"><?php echo format_amount($cashPaid); ?></div>
         </div>
         <div class="invoice-doc__summary-item">
             <div class="invoice-doc__summary-label">المدفوع شبكة</div>
-            <div class="invoice-doc__summary-value"><?php echo number_format($networkPaid, 2); ?> ر.س</div>
+            <div class="invoice-doc__summary-value"><?php echo format_amount($networkPaid); ?></div>
         </div>
         <div class="invoice-doc__summary-item">
             <div class="invoice-doc__summary-label">المتبقي</div>
-            <div class="invoice-doc__summary-value"><?php echo number_format($remaining, 2); ?> ر.س</div>
+            <div class="invoice-doc__summary-value"><?php echo format_amount($remaining); ?></div>
         </div>
     </div>
 

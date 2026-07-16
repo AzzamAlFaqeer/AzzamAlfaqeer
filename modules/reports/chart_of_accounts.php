@@ -134,7 +134,7 @@ if ($isPrintMode) {
             <div class="report-pro__stat">
                 <div class="report-pro__stat-label"><?php echo htmlspecialchars(account_type_label($type)); ?></div>
                 <div class="report-pro__stat-value" style="font-size:20px;"><?php echo count($accounts); ?> حساب</div>
-                <div class="report-pro__stat-sub"><?php echo number_format($typeTotals[$type], 2); ?> ر.س</div>
+                <div class="report-pro__stat-sub"><?php echo format_amount((float) $typeTotals[$type]); ?></div>
             </div>
         <?php endforeach; ?>
     </section>
@@ -144,7 +144,7 @@ if ($isPrintMode) {
         <section class="report-pro__section">
             <div class="report-pro__section-head">
                 <h3 class="report-pro__section-title"><?php echo htmlspecialchars(account_type_label($type)); ?></h3>
-                <div class="report-pro__section-hint">إجمالي المجموعة: <?php echo number_format($typeTotals[$type], 2); ?> ر.س</div>
+                <div class="report-pro__section-hint">إجمالي المجموعة: <?php echo format_amount((float) $typeTotals[$type]); ?></div>
             </div>
             <div class="report-pro__table-wrap">
                 <table class="report-pro__table">
@@ -166,7 +166,7 @@ if ($isPrintMode) {
                                 <td><?php echo htmlspecialchars(account_type_label((string) $account['account_type'])); ?></td>
                                 <td><?php echo (int) $account['is_system'] === 1 ? 'نظامي' : 'يدوي'; ?></td>
                                 <td><?php echo (int) $account['is_active'] === 1 ? 'نشط' : 'معطل'; ?></td>
-                                <td><?php echo number_format((float) $account['balance'], 2); ?> ر.س</td>
+                                <td><?php echo format_amount((float) $account['balance']); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -206,7 +206,7 @@ if ($isPrintMode) {
                         <div class="text-muted mb-2"><?php echo htmlspecialchars(account_type_label($type)); ?></div>
                         <div class="h4 mb-1"><?php echo count($accounts); ?> حساب</div>
                         <div class="<?php echo $typeTotals[$type] >= 0 ? 'text-primary' : 'text-danger'; ?>">
-                            <?php echo number_format($typeTotals[$type], 2); ?> ر.س
+                            <?php echo format_amount((float) $typeTotals[$type]); ?>
                         </div>
                     </div>
                 </div>
@@ -223,7 +223,7 @@ if ($isPrintMode) {
                     <strong><?php echo htmlspecialchars(account_type_label($type)); ?></strong>
                 </div>
                 <div class="<?php echo $typeTotals[$type] >= 0 ? 'text-primary' : 'text-danger'; ?>">
-                    إجمالي المجموعة: <?php echo number_format($typeTotals[$type], 2); ?> ر.س
+                    إجمالي المجموعة: <?php echo format_amount((float) $typeTotals[$type]); ?>
                 </div>
             </div>
             <div class="card-body">
@@ -257,7 +257,7 @@ if ($isPrintMode) {
                                         </span>
                                     </td>
                                     <td class="<?php echo (float) $account['balance'] >= 0 ? 'text-primary' : 'text-danger'; ?>">
-                                        <?php echo number_format((float) $account['balance'], 2); ?> ر.س
+                                        <?php echo format_amount((float) $account['balance']); ?>
                                     </td>
                                     <td>
                                         <a class="btn btn-sm btn-outline-primary" href="ledger.php?account_id=<?php echo (int) $account['id']; ?>&date_from=<?php echo urlencode(date('Y-01-01', strtotime($dateTo))); ?>&date_to=<?php echo urlencode($dateTo); ?>">دفتر الأستاذ</a>

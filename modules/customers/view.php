@@ -187,7 +187,7 @@ try {
             <div class="col-6 mb-3">
                 <div class="card bg-success text-white text-center">
                     <div class="card-body">
-                        <div class="h4 mb-1"><?php echo number_format($stats['total_services'], 2); ?></div>
+                        <div class="h4 mb-1"><?php echo format_amount((float) $stats['total_services']); ?></div>
                         <small>إجمالي الخدمات</small>
                     </div>
                 </div>
@@ -195,7 +195,7 @@ try {
             <div class="col-6 mb-3">
                 <div class="card bg-info text-white text-center">
                     <div class="card-body">
-                        <div class="h4 mb-1"><?php echo number_format($stats['total_cash'] + $stats['total_network'], 2); ?></div>
+                        <div class="h4 mb-1"><?php echo format_amount((float) ($stats['total_cash'] + $stats['total_network'])); ?></div>
                         <small>إجمالي المسدد</small>
                     </div>
                 </div>
@@ -203,7 +203,7 @@ try {
             <div class="col-6 mb-3">
                 <div class="card bg-danger text-white text-center">
                     <div class="card-body">
-                        <div class="h4 mb-1"><?php echo number_format($stats['total_due'], 2); ?></div>
+                        <div class="h4 mb-1"><?php echo format_amount((float) $stats['total_due']); ?></div>
                         <small>المتبقي عليه</small>
                     </div>
                 </div>
@@ -270,10 +270,10 @@ try {
                 <td><?php echo date('Y-m-d H:i', strtotime($invoice['invoice_date'])); ?></td>
                 <td><?php echo htmlspecialchars($invoice['plate_number'] ?: '-'); ?></td>
                 <td><?php echo htmlspecialchars($invoice['employee_name'] ?: '-'); ?></td>
-                <td><?php echo number_format($invoice['total_amount'], 2); ?> ر.س</td>
-                <td><?php echo number_format($invoice['cash_paid'] + $invoice['network_paid'], 2); ?> ر.س</td>
+                <td><?php echo format_amount($invoice['total_amount']); ?></td>
+                <td><?php echo format_amount($invoice['cash_paid'] + $invoice['network_paid']); ?></td>
                 <td class="<?php echo $invoice['remaining_credit'] > 0 ? 'text-danger fw-bold' : 'text-success'; ?>">
-                    <?php echo number_format($invoice['remaining_credit'], 2); ?> ر.س
+                    <?php echo format_amount($invoice['remaining_credit']); ?>
                 </td>
             </tr>
             <?php endforeach; ?>
@@ -300,7 +300,7 @@ try {
             <?php foreach ($payments as $payment): ?>
             <tr>
                 <td><?php echo htmlspecialchars($payment['invoice_number']); ?></td>
-                <td><?php echo number_format($payment['amount'], 2); ?> ر.س</td>
+                <td><?php echo format_amount($payment['amount']); ?></td>
                 <td><?php echo htmlspecialchars(get_status_name($payment['payment_method'])); ?></td>
                 <td><?php echo date('Y-m-d H:i', strtotime($payment['payment_date'])); ?></td>
             </tr>

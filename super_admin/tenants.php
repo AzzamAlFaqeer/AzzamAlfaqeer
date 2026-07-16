@@ -311,7 +311,7 @@ $statuses = ['active' => 'نشطة', 'suspended' => 'موقوفة', 'expired' =>
                     </div>
                     <div class="mt-3">
                         <strong>إجمالي الفواتير:</strong>
-                        <span class="fw-bold text-primary"><?= number_format((float) ($vt['stats']['total_invoices_amount'] ?? 0), 2) ?> ر.س</span>
+                        <span class="fw-bold text-primary"><?= format_amount_for_tenant((float) ($vt['stats']['total_invoices_amount'] ?? 0), (int) $vt['id']) ?></span>
                     </div>
                 </div>
             </div>

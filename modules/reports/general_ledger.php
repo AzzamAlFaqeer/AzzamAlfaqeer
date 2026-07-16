@@ -145,18 +145,18 @@ try {
                                         <td><?php echo htmlspecialchars($acc['code']); ?></td>
                                         <td><?php echo htmlspecialchars($acc['name']); ?></td>
                                         <td><?php echo htmlspecialchars($acc['type']); ?></td>
-                                        <td class="text-end"><?php echo number_format($acc['opening'], 2); ?></td>
-                                        <td class="text-end"><?php echo number_format($acc['debit'], 2); ?></td>
-                                        <td class="text-end"><?php echo number_format($acc['credit'], 2); ?></td>
-                                        <td class="text-end fw-bold"><?php echo number_format($acc['closing'], 2); ?></td>
+                                        <td class="text-end"><?php echo format_amount((float) $acc['opening']); ?></td>
+                                        <td class="text-end"><?php echo format_amount((float) $acc['debit']); ?></td>
+                                        <td class="text-end"><?php echo format_amount((float) $acc['credit']); ?></td>
+                                        <td class="text-end fw-bold"><?php echo format_amount((float) $acc['closing']); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                                 <tr class="total-row">
                                     <td colspan="3" class="text-end">الإجمالي</td>
-                                    <td class="text-end"><?php echo number_format($summary['total_opening'], 2); ?></td>
-                                    <td class="text-end"><?php echo number_format($summary['total_debit'], 2); ?></td>
-                                    <td class="text-end"><?php echo number_format($summary['total_credit'], 2); ?></td>
-                                    <td class="text-end"><?php echo number_format($summary['total_closing'], 2); ?></td>
+                                    <td class="text-end"><?php echo format_amount((float) $summary['total_opening']); ?></td>
+                                    <td class="text-end"><?php echo format_amount((float) $summary['total_debit']); ?></td>
+                                    <td class="text-end"><?php echo format_amount((float) $summary['total_credit']); ?></td>
+                                    <td class="text-end"><?php echo format_amount((float) $summary['total_closing']); ?></td>
                                 </tr>
                             </tbody>
                         </table>
@@ -166,7 +166,7 @@ try {
                         <?php if (abs($summary['total_debit'] - $summary['total_credit']) < 0.01): ?>
                             <i class="fas fa-check-circle"></i> ميزان المراجعة متزن
                         <?php else: ?>
-                            <i class="fas fa-exclamation-triangle"></i> فرق: <?php echo number_format($summary['total_debit'] - $summary['total_credit'], 2); ?>
+                            <i class="fas fa-exclamation-triangle"></i> فرق: <?php echo format_amount((float) ($summary['total_debit'] - $summary['total_credit'])); ?>
                         <?php endif; ?>
                     </div>
                 <?php endif; ?>

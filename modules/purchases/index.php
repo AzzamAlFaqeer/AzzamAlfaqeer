@@ -155,7 +155,7 @@ include '../../includes/header.php';
                             <option value="">اختر منتج...</option>
                             <?php foreach ($products as $product): ?>
                                 <option value="<?php echo $product['id']; ?>" data-name="<?php echo htmlspecialchars($product['name']); ?>" data-last-price="<?php echo (float) ($product['last_price'] ?? $product['avg_cost']); ?>">
-                                    <?php echo htmlspecialchars($product['name']); ?> - آخر سعر <?php echo number_format((float) ($product['last_price'] ?? $product['avg_cost']), 2); ?>
+                                    <?php echo htmlspecialchars($product['name']); ?> - آخر سعر <?php echo format_amount((float) ($product['last_price'] ?? $product['avg_cost'])); ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -213,8 +213,8 @@ include '../../includes/header.php';
 
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
                     <div>
-                        <div>الإجمالي: <strong id="purchaseTotal">0.00</strong> ر.س</div>
-                        <div>المتبقي: <strong class="text-danger" id="purchaseRemaining">0.00</strong> ر.س</div>
+                        <div>الإجمالي: <strong id="purchaseTotal">0.00</strong> <?= htmlspecialchars(currency_symbol()) ?></div>
+                        <div>المتبقي: <strong class="text-danger" id="purchaseRemaining">0.00</strong> <?= htmlspecialchars(currency_symbol()) ?></div>
                     </div>
                     <div class="d-flex gap-2">
                         <a href="list.php" class="btn btn-outline-secondary">عرض الفواتير</a>

@@ -127,9 +127,9 @@ include '../../includes/header.php';
                             <div class="col-md-4"><div class="text-muted small">الفئة</div><div class="fw-bold"><?php echo htmlspecialchars((string) ($asset['category_name'] ?? '-')); ?></div></div>
                             <div class="col-md-4"><div class="text-muted small">النوع</div><div class="fw-bold"><?php echo htmlspecialchars((string) ($asset['asset_type'] ?? '-')); ?></div></div>
                             <div class="col-md-4"><div class="text-muted small">المسؤول</div><div class="fw-bold"><?php echo htmlspecialchars((string) ($asset['custodian_name'] ?? '-')); ?></div></div>
-                            <div class="col-md-4"><div class="text-muted small">التكلفة</div><div class="fw-bold"><?php echo number_format((float) ($asset['purchase_cost'] ?? 0), 2); ?></div></div>
-                            <div class="col-md-4"><div class="text-muted small">مجمع الإهلاك</div><div class="fw-bold"><?php echo number_format((float) ($asset['accumulated_depreciation'] ?? 0), 2); ?></div></div>
-                            <div class="col-md-4"><div class="text-muted small">الرصيد الدفتري</div><div class="fw-bold"><?php echo number_format((float) ($asset['net_book_value'] ?? 0), 2); ?></div></div>
+                            <div class="col-md-4"><div class="text-muted small">التكلفة</div><div class="fw-bold"><?php echo format_amount((float) ($asset['purchase_cost'] ?? 0)); ?></div></div>
+                            <div class="col-md-4"><div class="text-muted small">مجمع الإهلاك</div><div class="fw-bold"><?php echo format_amount((float) ($asset['accumulated_depreciation'] ?? 0)); ?></div></div>
+                            <div class="col-md-4"><div class="text-muted small">الرصيد الدفتري</div><div class="fw-bold"><?php echo format_amount((float) ($asset['net_book_value'] ?? 0)); ?></div></div>
                             <div class="col-md-4"><div class="text-muted small">طريقة الإهلاك</div><div class="fw-bold"><?php echo htmlspecialchars((string) ($asset['depreciation_method'] ?? 'straight_line')); ?></div></div>
                             <div class="col-md-4"><div class="text-muted small">العمر الإنتاجي</div><div class="fw-bold"><?php echo (int) ($asset['useful_life_months'] ?? 0); ?> شهر</div></div>
                             <div class="col-md-4"><div class="text-muted small">الحالة</div><div class="fw-bold"><?php echo ((int) ($asset['disposed'] ?? 0) === 1) ? 'مستبعد' : 'نشط'; ?></div></div>
@@ -196,9 +196,9 @@ include '../../includes/header.php';
                                 <?php foreach ($depreciationEntries as $entry): ?>
                                     <tr>
                                         <td><?php echo htmlspecialchars((string) $entry['entry_month']); ?></td>
-                                        <td><?php echo number_format((float) $entry['depreciation_amount'], 2); ?></td>
-                                        <td><?php echo number_format((float) $entry['accumulated_depreciation'], 2); ?></td>
-                                        <td><?php echo number_format((float) $entry['net_book_value'], 2); ?></td>
+                                        <td><?php echo format_amount((float) $entry['depreciation_amount']); ?></td>
+                                        <td><?php echo format_amount((float) $entry['accumulated_depreciation']); ?></td>
+                                        <td><?php echo format_amount((float) $entry['net_book_value']); ?></td>
                                         <td><?php echo ((int) ($entry['is_posted'] ?? 0) === 1) ? 'مرحل' : 'غير مرحل'; ?></td>
                                     </tr>
                                 <?php endforeach; ?>

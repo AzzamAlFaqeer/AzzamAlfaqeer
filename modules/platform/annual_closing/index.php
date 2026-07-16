@@ -1404,8 +1404,19 @@ return $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 function annual_closing_generate_sample_review(PDO $pdo, int $batchId, int $tenantId, int $fiscalYear): array
 {
-    $requiredCount = annual_closing_required_sample_count_from_lines(0);
     $bounds = annual_closing_get_fiscal_bounds($pdo, $tenantId, $fiscalYear);
+
+    $countStmt = $pdo->prepare("
+        SELECT COUNT(*)
+        FROM journal_entry_lines jel
+        INNER JOIN journal_entries je ON je.id = jel.journal_entry_id
+        WHERE jel.tenant_id = ?
+          AND DATE(je.entry_date) >= ?
+          AND DATE(je.entry_date) < ?
+    ");
+    $countStmt->execute([$tenantId, $bounds['start_date'], $bounds['next_start_date']]);
+    $totalLines = (int) $countStmt->fetchColumn();
+    $requiredCount = annual_closing_required_sample_count_from_lines($totalLines);
 
     $stmt = $pdo->prepare("
         SELECT jel.id AS line_id, a.account_code, a.account_name,
@@ -1443,6 +1454,7 @@ function annual_closing_generate_sample_review(PDO $pdo, int $batchId, int $tena
             ]);
             $inserted++;
         } catch (Exception $e) {
+            error_log('annual_closing: فشل إدراج عينة مراجعة: ' . $e->getMessage());
         }
     }
 
@@ -1502,6 +1514,7 @@ function annual_closing_create_post_close_tasks(PDO $pdo, int $batchId): array
             $stmt->execute([$batchId, $task[0], $task[1], $task[2]]);
             $created[] = $task[0];
         } catch (Exception $e) {
+            error_log('annual_closing: فشل إنشاء مهمة ما بعد الإقفال: ' . $e->getMessage());
         }
     }
 
@@ -1658,14 +1671,14 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             'severity' => 'critical',
             'passed' => $isBalanced,
             'details' => [
-                'إجمالي المدين' => number_format($debit, 2),
-                'إجمالي الدائن' => number_format($credit, 2),
-                'الفرق' => number_format($diff, 2),
+                'إجمالي المدين' => format_amount($debit),
+                'إجمالي الدائن' => format_amount($credit),
+                'الفرق' => format_amount($diff),
                 'عدد القيود' => (int) ($totals['entry_count'] ?? 0),
             ],
             'message' => $isBalanced
                 ? 'اليومية متوازنة بالكامل'
-                : 'اليومية غير متوازنة - الفرق: ' . number_format($diff, 2),
+                : 'اليومية غير متوازنة - الفرق: ' . format_amount($diff),
         ];
 
         if (!$isBalanced) {
@@ -1776,10 +1789,10 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             'passed' => true,
             'details' => [
                 'عدد حسابات الصندوق/البنك' => count($cashAccounts),
-                'إجمالي الأرصدة النقدية' => number_format($cashTotal, 2),
+                'إجمالي الأرصدة النقدية' => format_amount($cashTotal),
                 'الحسابات' => $cashAccounts,
             ],
-            'message' => 'إجمالي الأرصدة النقدية: ' . number_format($cashTotal, 2),
+            'message' => 'إجمالي الأرصدة النقدية: ' . format_amount($cashTotal),
         ];
     };
 
@@ -1804,7 +1817,7 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             $customerData = $stmt->fetch(PDO::FETCH_ASSOC);
             $agingData['الذمم المدينة (العملاء)'] = [
                 'العدد' => (int) ($customerData['customer_count'] ?? 0),
-                'الإجمالي' => number_format((float) ($customerData['total_receivable'] ?? 0), 2),
+                'الإجمالي' => format_amount((float) ($customerData['total_receivable'] ?? 0)),
             ];
         }
 
@@ -1826,7 +1839,7 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
             $supplierData = $stmt->fetch(PDO::FETCH_ASSOC);
             $agingData['الذمم الدائنة (الموردين)'] = [
                 'العدد' => (int) ($supplierData['supplier_count'] ?? 0),
-                'الإجمالي' => number_format((float) ($supplierData['total_payable'] ?? 0), 2),
+                'الإجمالي' => format_amount((float) ($supplierData['total_payable'] ?? 0)),
             ];
         }
 
@@ -2036,6 +2049,7 @@ function annual_closing_run_pre_close_validation(PDO $pdo, int $tenantId, int $f
                 $schemaSize = (int)($schemaInfo['total_size'] ?? 0);
             }
         } catch (Exception $e) {
+            error_log('annual_closing: فشل فحص حجم السكيما: ' . $e->getMessage());
         }
 
         $sizeMB = round($schemaSize / (1024 * 1024), 2);
@@ -2091,6 +2105,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $tenant_id = $tenant_id ? (int)$tenant_id : null;
 $fiscal_year = $fiscal_year ? (int)$fiscal_year : (int)date('Y');
 
+$activeTab = $_GET['tab'] ?? 'dashboard';
+$validTabs = ['dashboard', 'execute', 'review', 'history', 'analytics'];
+if (!in_array($activeTab, $validTabs, true)) {
+    $activeTab = 'dashboard';
+}
+
 if ($tenant_id && $fiscal_year) {
     fiscal_schema_activate_for_year($pdo, $tenant_id, $fiscal_year);
 }
@@ -2100,11 +2120,12 @@ try {
     $batches = annual_closing_get_all_batches($pdo);
     $period_locks = annual_closing_get_period_locks($pdo);
 
-    if ($action === 'check' && $tenant_id && $fiscal_year) {
-        $latest_batch = annual_closing_get_latest_batch($pdo, $tenant_id, $fiscal_year);
-        $is_locked = annual_closing_check_period_locked($pdo, $tenant_id, $fiscal_year);
-        $can_insert = annual_closing_can_insert_for_period($pdo, $tenant_id, $fiscal_year);
-    }
+    $latest_batch = $tenant_id && $fiscal_year
+        ? annual_closing_get_latest_batch($pdo, $tenant_id, $fiscal_year) : null;
+    $is_locked = $tenant_id && $fiscal_year
+        ? annual_closing_check_period_locked($pdo, $tenant_id, $fiscal_year) : false;
+    $can_insert = $tenant_id && $fiscal_year
+        ? annual_closing_can_insert_for_period($pdo, $tenant_id, $fiscal_year) : false;
 
     if ($action === 'pre_validate' && $tenant_id && $fiscal_year) {
     $preValidation = annual_closing_run_pre_close_validation($pdo, $tenant_id, $fiscal_year);
@@ -2313,7 +2334,7 @@ if ($action === 'dry_run' && $tenant_id && $fiscal_year) {
                     VALUES (?, NOW(), ?, ?, ?, ?)
                     RETURNING id
                 ");
-                $description = "إقفال سنوي للسنة {$fiscal_year} - صافي الربح: " . number_format($netProfit, 2);
+                $description = "إقفال سنوي للسنة {$fiscal_year} - صافي الربح: " . format_amount($netProfit);
                 $totalDebit = 0;
                 $totalCredit = 0;
                 $stmt->execute([$tenant_id, $description, $totalDebit, $totalCredit, annual_closing_created_by_user_id()]);
@@ -2482,7 +2503,7 @@ $stmt->execute([json_encode([
                 ]), $batchId]);
 
 $pdo->commit();
-                $success_message = "تم إقفال السنة المالية {$fiscal_year} بنجاح (المرجع: {$batchRef}) - صافي الربح: " . number_format($netProfit, 2);
+                $success_message = "تم إقفال السنة المالية {$fiscal_year} بنجاح (المرجع: {$batchRef}) - صافي الربح: " . format_amount($netProfit);
 
                 annual_closing_generate_sample_review($pdo, (int) $batchId, $tenant_id, $fiscal_year);
                 annual_closing_create_post_close_tasks($pdo, (int) $batchId);
@@ -2732,7 +2753,33 @@ $pdo->commit();
                                 "تراجع عن قيد الأرصدة الافتتاحية للسنة " . ($fiscal_year + 1),
                                 $rollbackReason
                             );
+                            // حذف القيد الافتتاحي من سكيما السنة التالية إن وجد
+                            $nextFiscalYear = $fiscal_year + 1;
+                            $stmt = $pdo->prepare("
+                                SELECT schema_name FROM public.tenant_fiscal_schemas
+                                WHERE tenant_id = ? AND fiscal_year = ?
+                                LIMIT 1
+                            ");
+                            $stmt->execute([$tenant_id, $nextFiscalYear]);
+                            $nextSchema = (string) $stmt->fetchColumn();
+                            if ($nextSchema !== '' && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $nextSchema)) {
+                                $quotedNextSchema = fiscal_schema_quote_ident($nextSchema);
+                                $pdo->exec("
+                                    DELETE FROM {$quotedNextSchema}.journal_entry_lines
+                                    WHERE tenant_id = {$tenant_id} AND journal_entry_id = {$openingEntryId}
+                                ");
+                                $pdo->exec("
+                                    DELETE FROM {$quotedNextSchema}.journal_entries
+                                    WHERE tenant_id = {$tenant_id} AND id = {$openingEntryId}
+                                ");
+                                $pdo->prepare("
+                                    UPDATE public.tenant_fiscal_schemas
+                                    SET status = 'archived', is_active = false
+                                    WHERE tenant_id = ? AND fiscal_year = ?
+                                ")->execute([$tenant_id, $nextFiscalYear]);
+                            }
                         }
+
 
                         $stmt = $pdo->prepare("
                             UPDATE annual_closing_entries
@@ -2905,7 +2952,7 @@ $pdo->commit();
         $batch = annual_closing_get_latest_batch($pdo, $tenant_id, $fiscal_year);
         if ($batch && ($batch['status'] ?? '') === 'completed') {
             $result = annual_closing_generate_sample_review($pdo, (int) $batch['id'], $tenant_id, $fiscal_year);
-            $success_message = "تم توليد {$result['generated']} عينة للمراجعة";
+            $success_message = "تم توليد {$result['generated']} عينة للمراجعة من أصل {$result['total_sampled']} (المطلوب: {$result['required_count']})";
         } else {
             $error_message = 'لا توجد عملية إقفال مكتملة لهذه السنة';
         }
@@ -2966,7 +3013,7 @@ $pdo->commit();
                                 'annual_closing_batch',
                                 (int) $batch['id'],
                                 (string) $fiscal_year,
-                                "اعتماد الإقفال السنوي للسنة {$fiscal_year} - التوقيع: {$approval[signature_hash]}"
+                                "اعتماد الإقفال السنوي للسنة {$fiscal_year} - التوقيع: {$approval['signature_hash']}"
                             );
                         }
                     } else {
@@ -2977,7 +3024,10 @@ $pdo->commit();
         }
     }
 
-    if ($action === 'batch_details' && $tenant_id && $fiscal_year) {
+    $batchDetails = null;
+    $showBatchDetails = ($action === 'batch_details' && $tenant_id && $fiscal_year)
+        || ($activeTab === 'review' && $tenant_id && $fiscal_year);
+    if ($showBatchDetails) {
         $batchDetails = annual_closing_get_batch_with_reviews($pdo, $tenant_id, $fiscal_year);
     }
 
@@ -3147,15 +3197,15 @@ $reconciliation = $data['reconciliation'] ?? [];
         </div>
         <div class="summary-box">
             <h4>إجمالي المدين</h4>
-            <div class="value">' . number_format($totalDebit, 2) . '</div>
+            <div class="value">' . format_amount($totalDebit) . '</div>
         </div>
         <div class="summary-box">
             <h4>إجمالي الدائن</h4>
-            <div class="value">' . number_format($totalCredit, 2) . '</div>
+            <div class="value">' . format_amount($totalCredit) . '</div>
         </div>
         <div class="summary-box">
             <h4>صافي الربح/الخسارة</h4>
-            <div class="value">' . number_format($netProfit, 2) . '</div>
+            <div class="value">' . format_amount($netProfit) . '</div>
         </div>
     </div>
 
@@ -3205,9 +3255,9 @@ $reconciliation = $data['reconciliation'] ?? [];
             <th>الحالة</th>
         </tr>
         <tr>
-            <td>' . number_format((float) ($totals['closing'] ?? 0), 2) . '</td>
-            <td>' . number_format((float) ($totals['opening'] ?? 0), 2) . '</td>
-            <td>' . number_format((float) ($totals['difference'] ?? 0), 2) . '</td>
+            <td>' . format_amount((float) ($totals['closing'] ?? 0)) . '</td>
+            <td>' . format_amount((float) ($totals['opening'] ?? 0)) . '</td>
+            <td>' . format_amount((float) ($totals['difference'] ?? 0)) . '</td>
             <td>' . (!empty($totals['is_match']) ? 'مطابق' : 'يوجد فرق') . '</td>
         </tr>
     </table>';
@@ -3227,9 +3277,9 @@ $reconciliation = $data['reconciliation'] ?? [];
         <tr>
             <td>' . htmlspecialchars((string) ($row['account_name'] ?? '-')) . '</td>
             <td>' . htmlspecialchars((string) ($row['account_code'] ?? '-')) . '</td>
-            <td>' . number_format((float) ($row['closing_balance'] ?? 0), 2) . '</td>
-            <td>' . number_format((float) ($row['opening_balance'] ?? 0), 2) . '</td>
-            <td>' . number_format((float) ($row['difference'] ?? 0), 2) . '</td>
+            <td>' . format_amount((float) ($row['closing_balance'] ?? 0)) . '</td>
+            <td>' . format_amount((float) ($row['opening_balance'] ?? 0)) . '</td>
+            <td>' . format_amount((float) ($row['difference'] ?? 0)) . '</td>
         </tr>';
             }
             $html .= '
@@ -3249,16 +3299,16 @@ $reconciliation = $data['reconciliation'] ?? [];
             <th>المؤشر</th>
             <th>القيمة</th>
         </tr>
-        <tr><td>إجمالي الإيرادات</td><td>' . number_format((float) ($income['revenue'] ?? 0), 2) . '</td></tr>
-        <tr><td>إجمالي المصروفات</td><td>' . number_format((float) ($income['expenses'] ?? 0), 2) . '</td></tr>
-        <tr><td>صافي الربح</td><td>' . number_format((float) ($income['net_profit'] ?? 0), 2) . '</td></tr>
-        <tr><td>إجمالي الأصول</td><td>' . number_format((float) ($balance['assets'] ?? 0), 2) . '</td></tr>
-        <tr><td>إجمالي الخصوم</td><td>' . number_format((float) ($balance['liabilities'] ?? 0), 2) . '</td></tr>
-        <tr><td>إجمالي حقوق الملكية</td><td>' . number_format((float) ($balance['equity'] ?? 0), 2) . '</td></tr>
-        <tr><td>فرق الميزانية</td><td>' . number_format((float) ($balance['balance_difference'] ?? 0), 2) . '</td></tr>
-        <tr><td>نقدية افتتاحية</td><td>' . number_format((float) ($cash['opening_cash'] ?? 0), 2) . '</td></tr>
-        <tr><td>نقدية ختامية</td><td>' . number_format((float) ($cash['closing_cash'] ?? 0), 2) . '</td></tr>
-        <tr><td>صافي التدفق النقدي</td><td>' . number_format((float) ($cash['net_cash_flow'] ?? 0), 2) . '</td></tr>
+        <tr><td>إجمالي الإيرادات</td><td>' . format_amount((float) ($income['revenue'] ?? 0)) . '</td></tr>
+        <tr><td>إجمالي المصروفات</td><td>' . format_amount((float) ($income['expenses'] ?? 0)) . '</td></tr>
+        <tr><td>صافي الربح</td><td>' . format_amount((float) ($income['net_profit'] ?? 0)) . '</td></tr>
+        <tr><td>إجمالي الأصول</td><td>' . format_amount((float) ($balance['assets'] ?? 0)) . '</td></tr>
+        <tr><td>إجمالي الخصوم</td><td>' . format_amount((float) ($balance['liabilities'] ?? 0)) . '</td></tr>
+        <tr><td>إجمالي حقوق الملكية</td><td>' . format_amount((float) ($balance['equity'] ?? 0)) . '</td></tr>
+        <tr><td>فرق الميزانية</td><td>' . format_amount((float) ($balance['balance_difference'] ?? 0)) . '</td></tr>
+        <tr><td>نقدية افتتاحية</td><td>' . format_amount((float) ($cash['opening_cash'] ?? 0)) . '</td></tr>
+        <tr><td>نقدية ختامية</td><td>' . format_amount((float) ($cash['closing_cash'] ?? 0)) . '</td></tr>
+        <tr><td>صافي التدفق النقدي</td><td>' . format_amount((float) ($cash['net_cash_flow'] ?? 0)) . '</td></tr>
     </table>';
     }
 
@@ -3277,17 +3327,17 @@ $reconciliation = $data['reconciliation'] ?? [];
         </tr>
         <tr>
             <td>توازن اليومية (مدين - دائن)</td>
-            <td>' . number_format((float) ($journalCheck['difference'] ?? 0), 2) . '</td>
+            <td>' . format_amount((float) ($journalCheck['difference'] ?? 0)) . '</td>
             <td>' . (!empty($journalCheck['is_balanced']) ? 'متوازن' : 'غير متوازن') . '</td>
         </tr>
         <tr>
             <td>مطابقة صافي الربح (دفعة vs تقرير)</td>
-            <td>' . number_format((float) ($profitCheck['difference'] ?? 0), 2) . '</td>
+            <td>' . format_amount((float) ($profitCheck['difference'] ?? 0)) . '</td>
             <td>' . (!empty($profitCheck['is_match']) ? 'مطابق' : 'يوجد فرق') . '</td>
         </tr>
         <tr>
             <td>مطابقة معادلة الميزانية</td>
-            <td>' . number_format((float) ($balanceCheck['difference'] ?? 0), 2) . '</td>
+            <td>' . format_amount((float) ($balanceCheck['difference'] ?? 0)) . '</td>
             <td>' . (!empty($balanceCheck['is_match']) ? 'مطابق' : 'يوجد فرق') . '</td>
         </tr>
     </table>';
@@ -3307,8 +3357,8 @@ $reconciliation = $data['reconciliation'] ?? [];
             <th>عدد السجلات</th>
             <th>الإجمالي</th>
         </tr>
-        <tr><td>أرصدة العملاء</td><td>' . (int) ($customers['count'] ?? 0) . '</td><td>' . number_format((float) ($customers['total'] ?? 0), 2) . '</td></tr>
-        <tr><td>أرصدة الموردين</td><td>' . (int) ($suppliers['count'] ?? 0) . '</td><td>' . number_format((float) ($suppliers['total'] ?? 0), 2) . '</td></tr>
+        <tr><td>أرصدة العملاء</td><td>' . (int) ($customers['count'] ?? 0) . '</td><td>' . format_amount((float) ($customers['total'] ?? 0)) . '</td></tr>
+        <tr><td>أرصدة الموردين</td><td>' . (int) ($suppliers['count'] ?? 0) . '</td><td>' . format_amount((float) ($suppliers['total'] ?? 0)) . '</td></tr>
         <tr><td>مراكز التكلفة</td><td>' . (int) ($costCenters['count'] ?? 0) . '</td><td>-</td></tr>
         <tr><td>الفروع</td><td>' . (int) ($branches['count'] ?? 0) . '</td><td>-</td></tr>
     </table>';
@@ -3330,8 +3380,8 @@ if (!empty($entries)) {
         <tr>
             <td>' . htmlspecialchars($entry['account_name'] ?? '-') . '</td>
             <td>' . htmlspecialchars($entry['account_code'] ?? '-') . '</td>
-            <td>' . number_format($entry['debit_amount'] ?? 0, 2) . '</td>
-            <td>' . number_format($entry['credit_amount'] ?? 0, 2) . '</td>
+            <td>' . format_amount($entry['debit_amount'] ?? 0) . '</td>
+            <td>' . format_amount($entry['credit_amount'] ?? 0) . '</td>
         </tr>';
         }
         $html .= '
@@ -3381,390 +3431,456 @@ if (!empty($entries)) {
     return $html;
 }
 ?>
+<?php
+// ============================================================
+// حساب مؤشرات التحليلات
+// ============================================================
+$analytics = [
+    'total_batches' => count($batches),
+    'completed_batches' => count(array_filter($batches, fn($b) => ($b['status'] ?? '') === 'completed')),
+    'approved_batches' => count(array_filter($batches, fn($b) => ($b['status'] ?? '') === 'approved')),
+    'failed_batches' => count(array_filter($batches, fn($b) => ($b['status'] ?? '') === 'failed')),
+    'rolled_back' => count(array_filter($batches, fn($b) => ($b['status'] ?? '') === 'rolled_back')),
+    'draft_batches' => count(array_filter($batches, fn($b) => in_array($b['status'] ?? '', ['draft', 'dry_run', 'executing']))),
+];
+
+$analytics['success_rate'] = $analytics['total_batches'] > 0
+    ? round(($analytics['completed_batches'] + $analytics['approved_batches']) / $analytics['total_batches'] * 100, 1)
+    : 0;
+
+// توزيع السنوات للإقفالات
+$yearDistribution = [];
+foreach ($batches as $b) {
+    $fy = (int) ($b['fiscal_year'] ?? 0);
+    if ($fy > 0) {
+        $yearDistribution[$fy] = ($yearDistribution[$fy] ?? 0) + 1;
+    }
+}
+krsort($yearDistribution);
+
+// إجمالي الأرباح من جميع الدُفعات
+$totalNetProfit = 0;
+foreach ($batches as $b) {
+    if (in_array($b['status'] ?? '', ['completed', 'approved'])) {
+        $result = json_decode((string) ($b['final_result'] ?? '{}'), true);
+        $totalNetProfit += (float) ($result['net_profit'] ?? 0);
+    }
+}
+
+// معلومات آخر إقفال
+$lastBatch = !empty($batches) ? $batches[0] : null;
+
+?>
 <!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?php echo $page_title; ?></title>
+    <title><?php echo $page_title; ?> - نظام الإدارة</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link rel="stylesheet" href="<?php echo $baseUrl; ?>/assets/css/modern.css">
     <style>
-        body { background: #f5f6fa; }
-        .card { border: none; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
-        .table th { font-weight: 600; font-size: 0.85rem; }
-        .btn-action { padding: 0.3rem 0.8rem; font-size: 0.85rem; }
+        :root {
+            --ac-primary: #6366f1;
+            --ac-success: #10b981;
+            --ac-warning: #f59e0b;
+            --ac-danger: #ef4444;
+            --ac-info: #06b6d4;
+        }
+        body { background: #f0f2f5; font-family: 'Cairo', sans-serif; }
+        .ac-wrapper { padding: 20px; max-width: 1400px; margin: 0 auto; }
+        .ac-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; flex-wrap: wrap; gap: 12px; }
+        .ac-header h2 { font-weight: 800; font-size: 1.5rem; margin: 0; display: flex; align-items: center; gap: 10px; }
+        .ac-header-actions { display: flex; gap: 8px; align-items: center; }
+        .ac-tabs { display: flex; gap: 4px; margin-bottom: 24px; background: white; padding: 6px; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); flex-wrap: wrap; }
+        .ac-tab { padding: 8px 20px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 0.9rem; transition: all 0.2s; border: none; background: transparent; color: #64748b; text-decoration: none; display: inline-flex; align-items: center; gap: 8px; }
+        .ac-tab:hover { background: #f1f5f9; color: #334155; }
+        .ac-tab.active { background: var(--ac-primary); color: white; box-shadow: 0 2px 8px rgba(99,102,241,0.3); }
+        .ac-tab .bi { font-size: 1.1rem; }
+        .ac-card { background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 20px; transition: box-shadow 0.2s; }
+        .ac-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.08); }
+        .ac-card-header { padding: 16px 20px; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; background: #fafbfc; }
+        .ac-card-header h5 { margin: 0; font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 8px; }
+        .ac-card-body { padding: 20px; }
+        .ac-stat { padding: 20px; border-radius: 12px; background: linear-gradient(135deg, var(--bg-from), var(--bg-to)); color: white; height: 100%; }
+        .ac-stat-icon { width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 1.5rem; margin-bottom: 12px; background: rgba(255,255,255,0.2); }
+        .ac-stat-value { font-size: 1.8rem; font-weight: 800; line-height: 1.2; }
+        .ac-stat-label { font-size: 0.85rem; opacity: 0.85; margin-top: 4px; }
+        .ac-stat-trend { font-size: 0.8rem; margin-top: 8px; display: flex; align-items: center; gap: 4px; }
+        .ac-actions-grid { display: flex; flex-wrap: wrap; gap: 10px; }
+        .ac-actions-grid .btn { border-radius: 10px; padding: 8px 18px; font-weight: 600; font-size: 0.85rem; }
+        .step-indicator { display: flex; gap: 0; margin-bottom: 24px; overflow-x: auto; padding: 4px 0; }
+        .step-item { flex: 1; min-width: 100px; text-align: center; position: relative; padding: 12px 8px; }
+        .step-item:not(:last-child)::after { content: ''; position: absolute; top: 50%; left: calc(50% + 30px); width: calc(100% - 60px); height: 3px; background: #e2e8f0; transform: translateY(-50%); border-radius: 2px; }
+        .step-item.completed:not(:last-child)::after { background: var(--ac-success); }
+        .step-item.active:not(:last-child)::after { background: var(--ac-primary); }
+        .step-circle { width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; border: 3px solid #e2e8f0; background: white; color: #94a3b8; }
+        .step-item.completed .step-circle { background: var(--ac-success); border-color: var(--ac-success); color: white; }
+        .step-item.active .step-circle { background: var(--ac-primary); border-color: var(--ac-primary); color: white; box-shadow: 0 2px 8px rgba(99,102,241,0.3); }
+        .step-item.failed .step-circle { background: var(--ac-danger); border-color: var(--ac-danger); color: white; }
+        .step-label { font-size: 0.75rem; font-weight: 600; color: #64748b; display: block; }
+        .step-item.active .step-label { color: var(--ac-primary); }
+        .step-item.completed .step-label { color: var(--ac-success); }
+        .badge-status { padding: 6px 14px; border-radius: 20px; font-weight: 600; font-size: 0.8rem; }
+        .table-ac { margin-bottom: 0; }
+        .table-ac th { background: #f8fafc; font-weight: 700; font-size: 0.8rem; text-transform: uppercase; color: #64748b; border-bottom-width: 2px; }
+        .table-ac td { vertical-align: middle; font-size: 0.9rem; }
+        .status-pulse { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-inline-end: 6px; animation: pulse 2s infinite; }
+        .status-pulse.online { background: var(--ac-success); }
+        .status-pulse.offline { background: var(--ac-danger); animation: none; }
+        .status-pulse.pending { background: var(--ac-warning); }
+        @keyframes pulse { 0% { opacity: 1; } 50% { opacity: 0.5; } 100% { opacity: 1; } }
+        .progress-thin { height: 6px; border-radius: 3px; }
+        .text-gradient-primary { background: linear-gradient(135deg, var(--ac-primary), #8b5cf6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        @media (max-width: 768px) {
+            .ac-wrapper { padding: 12px; }
+            .ac-header { flex-direction: column; align-items: flex-start; }
+            .ac-tabs { overflow-x: auto; flex-wrap: nowrap; }
+            .ac-tab { padding: 6px 14px; font-size: 0.8rem; white-space: nowrap; }
+            .step-item { min-width: 70px; padding: 8px 4px; }
+            .step-item:not(:last-child)::after { width: calc(100% - 40px); left: calc(50% + 20px); }
+            .step-circle { width: 32px; height: 32px; font-size: 0.75rem; }
+            .step-label { font-size: 0.65rem; }
+        }
     </style>
 </head>
 <body>
-    <div class="container-fluid py-4">
-        <div class="d-flex justify-content-between align-items-center mb-4">
-            <h4 class="mb-0"><i class="fas fa-file-contract me-2"></i><?php echo $page_title; ?></h4>
-            <div class="d-flex gap-2">
-                <a class="btn btn-outline-secondary btn-sm" href="<?php echo $baseUrl; ?>/super_admin/index.php">
-                    <i class="fas fa-arrow-right me-1"></i>العودة للوحة السوبر أدمن
+    <div class="ac-wrapper">
+        <!-- ========== HEADER ========== -->
+        <div class="ac-header">
+            <h2>
+                <span style="background: linear-gradient(135deg, var(--ac-primary), #8b5cf6); width: 42px; height: 42px; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: white;">
+                    <i class="bi bi-file-earmark-lock2"></i>
+                </span>
+                <?php echo $page_title; ?>
+            </h2>
+            <div class="ac-header-actions">
+                <a href="<?php echo $baseUrl; ?>/super_admin/index.php" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-right"></i> العودة
                 </a>
-                <a class="btn btn-outline-primary btn-sm" href="<?php echo $baseUrl; ?>/super_admin/tenants.php">
-                    <i class="fas fa-building me-1"></i>إدارة المؤسسات
+                <a href="<?php echo $baseUrl; ?>/super_admin/tenants.php" class="btn btn-outline-primary btn-sm">
+                    <i class="bi bi-building"></i> المؤسسات
                 </a>
             </div>
         </div>
 
+        <!-- ========== TOAST NOTIFICATIONS ========== -->
         <?php if ($success_message): ?>
-            <div class="alert alert-success alert-dismissible fade show">
-                <i class="fas fa-check-circle me-2"></i><?php echo $success_message; ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <div class="alert alert-success alert-dismissible fade show d-flex align-items-center gap-2" style="border-radius: 12px; border: none; box-shadow: 0 4px 12px rgba(16,185,129,0.2);">
+                <i class="bi bi-check-circle-fill fs-5"></i>
+                <span><?php echo htmlspecialchars($success_message, ENT_QUOTES, 'UTF-8'); ?></span>
+                <button type="button" class="btn-close me-auto" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
-
         <?php if ($error_message): ?>
-            <div class="alert alert-danger alert-dismissible fade show">
-                <i class="fas fa-exclamation-triangle me-2"></i><?php echo $error_message; ?>
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <div class="alert alert-danger alert-dismissible fade show d-flex align-items-center gap-2" style="border-radius: 12px; border: none; box-shadow: 0 4px 12px rgba(239,68,68,0.2);">
+                <i class="bi bi-exclamation-triangle-fill fs-5"></i>
+                <span><?php echo htmlspecialchars($error_message, ENT_QUOTES, 'UTF-8'); ?></span>
+                <button type="button" class="btn-close me-auto" data-bs-dismiss="alert"></button>
             </div>
         <?php endif; ?>
 
-        <div class="row mb-4">
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-header bg-primary text-white">
-                                <h5 class="mb-0"><i class="fas fa-play me-2"></i>تنفيذ الإقفال السنوي</h5>
-                            </div>
-                            <div class="card-body">
-                                <form method="POST" action="">
-                                    <?php echo csrf_input(); ?>
-                                    <div class="mb-3">
-                                        <label class="form-label">المؤسسة</label>
-                                        <select name="tenant_id" class="form-select" required>
-                                            <option value="">اختر المؤسسة...</option>
-                                            <?php foreach ($tenants as $t): ?>
-                                                <option value="<?php echo $t['id']; ?>" <?php echo $tenant_id == $t['id'] ? 'selected' : ''; ?>>
-                                                    <?php echo htmlspecialchars($t['name']); ?>
-                                                </option>
-                                            <?php endforeach; ?>
-                                        </select>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">السنة المالية</label>
-                                        <select name="fiscal_year" class="form-select" required>
-                                            <?php for($y = date('Y'); $y >= date('Y') - 5; $y--): ?>
-                                                <option value="<?php echo $y; ?>" <?php echo $fiscal_year == $y ? 'selected' : ''; ?>>
-                                                    <?php echo $y; ?>
-                                                </option>
-                                            <?php endfor; ?>
-                                        </select>
-                                    </div>
-                                    <div class="mb-3">
-                                        <label class="form-label">سبب التراجع/فتح الفترة</label>
-                                        <textarea name="reason" class="form-control" rows="2" placeholder="إلزامي فقط عند التراجع أو طلب فتح فترة"></textarea>
-                                    </div>
-<div class="d-flex gap-2 flex-wrap">
-                                        <button type="submit" name="action" value="pre_validate" class="btn btn-outline-primary">
-                                            <i class="fas fa-clipboard-check me-1"></i>فحص ما قبل الإقفال
-                                        </button>
-                                        <button type="submit" name="action" value="check" class="btn btn-outline-primary">
-                                            <i class="fas fa-search me-1"></i>فحص
-                                        </button>
-                                        <button type="submit" name="action" value="dry_run" class="btn btn-warning">
-                                            <i class="fas fa-play me-1"></i>تجريبي (Dry Run)
-                                        </button>
-                                        <button type="submit" name="action" value="execute" class="btn btn-success" onclick="return confirm('تأكيد الإقفال النهائي للسنة؟ لا يمكن التراجع إلا بطلب موثق.');">
-                                            <i class="fas fa-check me-1"></i>تنفيذ فعلي
-                                        </button>
-                                        <button type="submit" name="action" value="rollback" class="btn btn-danger" onclick="return confirm('تأكيد التراجع عن الإقفال؟ يتطلب سبباً وسيتم إنشاء قيد عكسي.');">
-                                            <i class="fas fa-undo me-1"></i>تراجع
-                                        </button>
-                                        <button type="submit" name="action" value="unlock" class="btn btn-secondary">
-                                            <i class="fas fa-unlock me-1"></i>فتح الفترات
-                                        </button>
-                                        <button type="submit" name="action" value="report" class="btn btn-primary">
-                                            <i class="fas fa-file-pdf me-1"></i>تقرير PDF
-                                        </button>
-                                    </div>
-                                </form>
-</div>
+        <!-- ========== TABS ========== -->
+        <div class="ac-tabs">
+            <a href="?tab=dashboard<?php echo $tenant_id ? '&tenant_id=' . $tenant_id . '&fiscal_year=' . $fiscal_year : ''; ?>" class="ac-tab <?php echo $activeTab === 'dashboard' ? 'active' : ''; ?>">
+                <i class="bi bi-speedometer2"></i> لوحة المؤشرات
+            </a>
+            <a href="?tab=execute<?php echo $tenant_id ? '&tenant_id=' . $tenant_id . '&fiscal_year=' . $fiscal_year : ''; ?>" class="ac-tab <?php echo $activeTab === 'execute' ? 'active' : ''; ?>">
+                <i class="bi bi-play-circle"></i> تنفيذ الإقفال
+            </a>
+            <a href="?tab=review<?php echo $tenant_id ? '&tenant_id=' . $tenant_id . '&fiscal_year=' . $fiscal_year : ''; ?>" class="ac-tab <?php echo $activeTab === 'review' ? 'active' : ''; ?>">
+                <i class="bi bi-clipboard-check"></i> المراجعة والاعتماد
+            </a>
+            <a href="?tab=history" class="ac-tab <?php echo $activeTab === 'history' ? 'active' : ''; ?>">
+                <i class="bi bi-clock-history"></i> السجل
+            </a>
+            <a href="?tab=analytics" class="ac-tab <?php echo $activeTab === 'analytics' ? 'active' : ''; ?>">
+                <i class="bi bi-graph-up"></i> التحليلات
+            </a>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- TAB: DASHBOARD (لوحة المؤشرات) -->
+        <!-- ================================================================ -->
+        <?php if ($activeTab === 'dashboard'): ?>
+        <div class="row g-3 mb-4">
+            <div class="col-md-3 col-6">
+                <div class="ac-stat" style="--bg-from: #6366f1; --bg-to: #8b5cf6;">
+                    <div class="ac-stat-icon"><i class="bi bi-boxes"></i></div>
+                    <div class="ac-stat-value"><?php echo $analytics['total_batches']; ?></div>
+                    <div class="ac-stat-label">إجمالي عمليات الإقفال</div>
                 </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="ac-stat" style="--bg-from: #10b981; --bg-to: #34d399;">
+                    <div class="ac-stat-icon"><i class="bi bi-check-circle"></i></div>
+                    <div class="ac-stat-value"><?php echo $analytics['completed_batches'] + $analytics['approved_batches']; ?></div>
+                    <div class="ac-stat-label">ناجح (مكتمل + معتمد)</div>
+                    <div class="ac-stat-trend"><i class="bi bi-arrow-up"></i> <?php echo $analytics['success_rate']; ?>%</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="ac-stat" style="--bg-from: #f59e0b; --bg-to: #fbbf24;">
+                    <div class="ac-stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                    <div class="ac-stat-value"><?php echo $analytics['draft_batches']; ?></div>
+                    <div class="ac-stat-label">قيد التنفيذ / مسودة</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="ac-stat" style="--bg-from: #ef4444; --bg-to: #f87171;">
+                    <div class="ac-stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                    <div class="ac-stat-value"><?php echo $analytics['failed_batches'] + $analytics['rolled_back']; ?></div>
+                    <div class="ac-stat-label">فشل / مردود</div>
+                </div>
+            </div>
+        </div>
 
-                <?php if (!empty($batchDetails) && $batchDetails): ?>
-                <div class="row mb-4">
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-header bg-info text-white">
-                                <h5 class="mb-0"><i class="fas fa-microscope me-2"></i>مراجعة العينات</h5>
-                            </div>
-                            <div class="card-body">
-                                <?php
-                                $reviewSummary = $batchDetails['review_summary'] ?? [];
-                                $samples = $batchDetails['sample_reviews'] ?? [];
-                                ?>
-                                <div class="mb-3">
-                                    <span class="badge bg-<?php echo ($reviewSummary['can_approve'] ?? false) ? 'success' : 'warning'; ?>">
-                                        <?php echo ($reviewSummary['can_approve'] ?? false) ? 'جاهز للاعتماد' : 'بانتظار المراجعة'; ?>
-                                    </span>
-                                    <small class="text-muted ms-2">
-                                        تم المراجعة: <?php echo ($reviewSummary['passed'] ?? 0) . '/' . ($reviewSummary['total'] ?? 0); ?>
-                                        | المطلوب: <?php echo $reviewSummary['required'] ?? 0; ?>
-                                    </small>
-                                </div>
-                                <?php if (empty($samples)): ?>
-                                    <a href="?action=generate_samples&tenant_id=<?php echo $tenant_id; ?>&fiscal_year=<?php echo $fiscal_year; ?>" class="btn btn-sm btn-outline-primary">
-                                        <i class="fas fa-random me-1"></i>توليد عينات عشوائية
-                                    </a>
-                                <?php else: ?>
-                                    <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-                                        <table class="table table-sm table-hover">
-                                            <thead class="table-light sticky-top">
-                                                <tr>
-                                                    <th>الحساب</th>
-                                                    <th>مدين</th>
-                                                    <th>دائن</th>
-                                                    <th>الحالة</th>
-                                                    <th>إجراء</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <?php foreach ($samples as $sample): ?>
-                                                <?php
-                                                $statusIcon = match($sample['review_status'] ?? 'pending') {
-                                                    'reviewed' => ($sample['is_passed'] ?? false)
-                                                        ? '<i class="fas fa-check-circle text-success"></i>'
-                                                        : '<i class="fas fa-times-circle text-danger"></i>',
-                                                    default => '<i class="fas fa-clock text-warning"></i>',
-                                                };
-                                                ?>
-                                                <tr>
-                                                    <td>
-                                                        <small><?php echo htmlspecialchars(($sample['account_code'] ?? '') . ' - ' . ($sample['account_name'] ?? '')); ?></small>
-                                                    </td>
-                                                    <td><small><?php echo number_format($sample['debit'] ?? 0, 2); ?></small></td>
-                                                    <td><small><?php echo number_format($sample['credit'] ?? 0, 2); ?></small></td>
-                                                    <td><?php echo $statusIcon; ?></td>
-                                                    <td>
-                                                        <?php if (($sample['review_status'] ?? '') !== 'reviewed'): ?>
-                                                        <form method="POST" class="d-inline">
-                                                            <?php echo csrf_input(); ?>
-                                                            <input type="hidden" name="action" value="review_sample">
-                                                            <input type="hidden" name="review_id" value="<?php echo $sample['id']; ?>">
-                                                            <button type="submit" name="is_passed" value="1" class="btn btn-xs btn-outline-success" title="ناجح">
-                                                                <i class="fas fa-check"></i>
-                                                            </button>
-                                                            <button type="submit" name="is_passed" value="0" class="btn btn-xs btn-outline-danger" title="فشل">
-                                                                <i class="fas fa-times"></i>
-                                                            </button>
-                                                        </form>
-                                                        <?php else: ?>
-                                                        <small class="text-muted">تم</small>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                </tr>
-                                                <?php endforeach; ?>
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                <?php endif; ?>
-                            </div>
-                        </div>
+        <div class="row g-3 mb-4">
+            <div class="col-md-8">
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-clock-history" style="color: var(--ac-primary);"></i> آخر عمليات الإقفال</h5>
+                        <a href="?tab=history" class="btn btn-sm btn-outline-primary">عرض الكل</a>
                     </div>
-
-                    <div class="col-md-6">
-                        <div class="card">
-                            <div class="card-header bg-secondary text-white">
-                                <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>مهام ما بعد الإقفال</h5>
+                    <div class="ac-card-body p-0">
+                        <?php $recentBatches = array_slice($batches, 0, 5); ?>
+                        <?php if (empty($recentBatches)): ?>
+                            <div class="text-center py-5 text-muted">
+                                <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                                لا توجد عمليات إقفال بعد
                             </div>
-                            <div class="card-body">
-                                <?php
-                                $postTasks = $batchDetails['post_close_tasks'] ?? [];
-                                $taskSummary = $batchDetails['task_summary'] ?? [];
-                                ?>
-                                <div class="mb-3">
-                                    <span class="badge bg-<?php echo ($taskSummary['can_final_approve'] ?? false) ? 'success' : 'warning'; ?>">
-                                        <?php echo ($taskSummary['can_final_approve'] ?? false) ? 'جاهز للاعتماد النهائي' : 'قيد التنفيذ'; ?>
-                                    </span>
-                                    <small class="text-muted ms-2">
-                                        مكتمل: <?php echo ($taskSummary['completed'] ?? 0) . '/' . ($taskSummary['total'] ?? 0); ?>
-                                    </small>
-                                </div>
-                                <?php if (empty($postTasks)): ?>
-                                    <p class="text-muted mb-0">لا توجد مهام</p>
-                                <?php else: ?>
-                                    <div class="table-responsive">
-                                        <table class="table table-sm table-hover">
-                                            <thead>
-                                                <tr>
-                                                    <th>المهمة</th>
-                                                    <th>الحالة</th>
-                                                    <th>إجراء</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody>
-                                                <?php foreach ($postTasks as $task): ?>
-                                                <?php
-                                                $taskStatusIcon = match($task['status'] ?? 'pending') {
-                                                    'completed' => '<i class="fas fa-check-circle text-success"></i>',
-                                                    'pending' => '<i class="fas fa-clock text-warning"></i>',
-                                                    default => '<i class="fas fa-circle text-secondary"></i>',
-                                                };
-                                                ?>
-                                                <tr>
-                                                    <td>
-                                                        <?php echo htmlspecialchars($task['task_label'] ?? ''); ?>
-                                                        <?php if ($task['is_required'] ?? false): ?>
-                                                            <span class="text-danger">*</span>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                    <td><?php echo $taskStatusIcon; ?></td>
-                                                    <td>
-                                                        <?php if (($task['status'] ?? '') !== 'completed'): ?>
-                                                        <form method="POST" class="d-inline">
-                                                            <?php echo csrf_input(); ?>
-                                                            <input type="hidden" name="action" value="complete_task">
-                                                            <input type="hidden" name="task_id" value="<?php echo $task['id']; ?>">
-                                                            <input type="hidden" name="task_notes" value="تم الإتمام">
-                                                            <button type="submit" class="btn btn-xs btn-outline-primary">
-                                                                <i class="fas fa-check me-1"></i>إتمام
-                                                            </button>
-                                                        </form>
-                                                        <?php else: ?>
-                                                        <small class="text-muted">
-                                                            <?php echo htmlspecialchars($task['completed_by_name'] ?? ''); ?>
-                                                        </small>
-                                                        <?php endif; ?>
-                                                    </td>
-                                                </tr>
-                                                <?php endforeach; ?>
-                                            </tbody>
-                                        </table>
-                                    </div>
-<?php endif; ?>
-                             </div>
-                         </div>
-                     </div>
-
-                     <?php
-                     $approvals = $batchDetails['approvals'] ?? [];
-                     $canApprove = $batchDetails['can_super_admin_approve'] ?? false;
-                     ?>
-                     <div class="col-md-6">
-                         <div class="card">
-                             <div class="card-header bg-primary text-white">
-                                 <h5 class="mb-0"><i class="fas fa-signature me-2"></i>الاعتماد النهائي</h5>
-                             </div>
-                             <div class="card-body">
-                                 <div class="mb-3">
-                                     <span class="badge bg-<?php echo $canApprove ? 'success' : 'secondary'; ?>">
-                                         <?php echo $canApprove ? 'جاهز للاعتماد' : 'بانتظار إتمام المتطلبات'; ?>
-                                     </span>
-                                 </div>
-                                 <?php if (!empty($approvals)): ?>
-                                 <table class="table table-sm table-hover">
-                                     <thead>
-                                         <tr>
-                                             <th>التوقيع</th>
-                                             <th>التاريخ</th>
-                                             <th>ملاحظات</th>
-                                         </tr>
-                                     </thead>
-                                     <tbody>
-                                         <?php foreach ($approvals as $approval): ?>
-                                         <tr>
-                                             <td><code><small><?php echo htmlspecialchars(substr($approval['signature_hash'] ?? '', 0, 16)); ?></small></code></td>
-                                             <td><small><?php echo $approval['approved_at'] ? date('Y-m-d H:i', strtotime($approval['approved_at'])) : '-'; ?></small></td>
-                                             <td><small><?php echo htmlspecialchars($approval['approval_notes'] ?? '-'); ?></small></td>
-                                         </tr>
-                                         <?php endforeach; ?>
-                                     </tbody>
-                                 </table>
-                                 <?php endif; ?>
-                                 <?php if ($canApprove): ?>
-                                 <form method="POST">
-                                     <?php echo csrf_input(); ?>
-                                     <input type="hidden" name="action" value="approve">
-                                     <div class="mb-2">
-                                         <textarea name="approval_notes" class="form-control" rows="2" placeholder="ملاحظات الاعتماد (اختياري)"></textarea>
-                                     </div>
-                                     <button type="submit" class="btn btn-primary btn-sm" onclick="return confirm('تأكيد الاعتماد النهائي?');">
-                                         <i class="fas fa-signature me-1"></i>اعتماد نهائي
-                                     </button>
-                                 </form>
-                                 <?php endif; ?>
-                             </div>
-                         </div>
-                     </div>
-                 </div>
-                 <?php endif; ?>
-
-                <div class="card mb-4">
-                    <div class="card-header bg-secondary text-white">
-                        <h5 class="mb-0"><i class="fas fa-history me-2"></i>الفترات المقفلة</h5>
-                    </div>
-                    <div class="card-body">
-                        <?php if (empty($period_locks)): ?>
-                            <p class="text-muted mb-0">لا توجد فترات مقفلة</p>
                         <?php else: ?>
-                            <div class="table-responsive">
-                                <table class="table table-sm table-hover">
-                                    <thead>
-                                        <tr>
-                                            <th>المؤسسة</th>
-                                            <th>السنة</th>
-                                            <th>الحالة</th>
-                                            <th>مقفول</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody>
-                                        <?php foreach ($period_locks as $lock): ?>
-                                            <tr>
-                                                <td><?php echo htmlspecialchars($lock['tenant_name']); ?></td>
-                                                <td><?php echo $lock['fiscal_year']; ?></td>
-                                                <td><?php echo $lock['period_type']; ?></td>
-                                                <td>
-                                                    <?php if ($lock['is_locked']): ?>
-                                                        <i class="fas fa-lock text-danger"></i>
-                                                    <?php else: ?>
-                                                        <i class="fas fa-lock-open text-success"></i>
-                                                    <?php endif; ?>
-                                                </td>
-                                            </tr>
-                                        <?php endforeach; ?>
-                                    </tbody>
-                                </table>
-                            </div>
+                        <div class="table-responsive">
+                            <table class="table table-ac">
+                                <thead>
+                                    <tr>
+                                        <th>المرجع</th>
+                                        <th>المؤسسة</th>
+                                        <th>السنة</th>
+                                        <th>الحالة</th>
+                                        <th>صافي الربح</th>
+                                        <th>التاريخ</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($recentBatches as $rb): ?>
+                                    <?php
+                                    $rbResult = json_decode((string) ($rb['final_result'] ?? '{}'), true);
+                                    $rbNetProfit = (float) ($rbResult['net_profit'] ?? 0);
+                                    ?>
+                                    <tr>
+                                        <td><code><?php echo htmlspecialchars(annual_closing_batch_reference($rb['batch_uuid'] ?? null, (int) ($rb['id'] ?? 0))); ?></code></td>
+                                        <td><strong><?php echo htmlspecialchars($rb['tenant_name'] ?? '-'); ?></strong></td>
+                                        <td><?php echo $rb['fiscal_year'] ?? '-'; ?></td>
+                                        <td><?php echo get_status_badge($rb['status'] ?? ''); ?></td>
+                                        <td class="<?php echo $rbNetProfit >= 0 ? 'text-success' : 'text-danger'; ?> fw-bold">
+                                            <?php echo format_amount($rbNetProfit); ?>
+                                        </td>
+                                        <td class="text-muted small">
+                                            <?php echo isset($rb['executed_at']) ? date('Y-m-d', strtotime($rb['executed_at'])) : '-'; ?>
+                                        </td>
+                                    </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
                         <?php endif; ?>
                     </div>
                 </div>
+            </div>
+            <div class="col-md-4">
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-pie-chart" style="color: var(--ac-success);"></i> توزيع السنوات</h5>
+                    </div>
+                    <div class="ac-card-body">
+                        <?php if (empty($yearDistribution)): ?>
+                            <div class="text-center py-4 text-muted">
+                                <i class="bi bi-calendar-x fs-1 d-block mb-2"></i>
+                                لا توجد بيانات
+                            </div>
+                        <?php else: ?>
+                            <?php $maxYear = max($yearDistribution) ?: 1; ?>
+                            <?php foreach ($yearDistribution as $year => $count): ?>
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <span class="fw-bold" style="min-width: 50px;"><?php echo $year; ?></span>
+                                <div class="progress flex-grow-1 progress-thin">
+                                    <div class="progress-bar" role="progressbar"
+                                         style="width: <?php echo ($count / $maxYear) * 100; ?>%; background: linear-gradient(90deg, var(--ac-primary), #8b5cf6);"
+                                         aria-valuenow="<?php echo $count; ?>" aria-valuemin="0" aria-valuemax="<?php echo $maxYear; ?>">
+                                    </div>
+                                </div>
+                                <span class="badge bg-light text-dark"><?php echo $count; ?></span>
+                            </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-wallet2" style="color: var(--ac-warning);"></i> صافي الأرباح</h5>
+                    </div>
+                    <div class="ac-card-body text-center">
+                        <div class="display-5 fw-bold text-gradient-primary"><?php echo format_amount($totalNetProfit); ?></div>
+                        <div class="text-muted small">إجمالي صافي الأرباح من جميع عمليات الإقفال</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
 
+        <!-- ================================================================ -->
+        <!-- TAB: EXECUTE (تنفيذ الإقفال) -->
+        <!-- ================================================================ -->
+        <?php if ($activeTab === 'execute'): ?>
+        <div class="row g-3">
+            <div class="col-lg-5">
+                <div class="ac-card">
+                    <div class="ac-card-header" style="background: linear-gradient(135deg, var(--ac-primary), #8b5cf6); color: white; border-bottom: none;">
+                        <h5 class="text-white"><i class="bi bi-gear"></i> إعدادات الإقفال</h5>
+                    </div>
+                    <div class="ac-card-body">
+                        <form method="POST" action="?tab=execute">
+                            <?php echo csrf_input(); ?>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold"><i class="bi bi-building me-1"></i> المؤسسة</label>
+                                <select name="tenant_id" class="form-select" required>
+                                    <option value="">-- اختر المؤسسة --</option>
+                                    <?php foreach ($tenants as $t): ?>
+                                        <option value="<?php echo $t['id']; ?>" <?php echo $tenant_id == $t['id'] ? 'selected' : ''; ?>>
+                                            <?php echo htmlspecialchars($t['name']); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold"><i class="bi bi-calendar me-1"></i> السنة المالية</label>
+                                <select name="fiscal_year" class="form-select" required>
+                                    <?php for ($y = date('Y'); $y >= date('Y') - 5; $y--): ?>
+                                        <option value="<?php echo $y; ?>" <?php echo $fiscal_year == $y ? 'selected' : ''; ?>>
+                                            <?php echo $y . ' - ' . ($y + 1); ?>
+                                        </option>
+                                    <?php endfor; ?>
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold"><i class="bi bi-pencil-square me-1"></i> ملاحظات / سبب</label>
+                                <textarea name="reason" class="form-control" rows="2" placeholder="إلزامي فقط للتراجع أو فتح الفترة"></textarea>
+                            </div>
+
+                            <?php if ($tenant_id && $fiscal_year): ?>
+                            <div class="ac-card bg-soft-info p-3 mb-3" style="border-radius: 12px; background: #f0f5ff; border: 1px solid #d0e0ff;">
+                                <div class="d-flex align-items-center gap-2 mb-2">
+                                    <i class="bi bi-info-circle text-primary"></i>
+                                    <span class="fw-bold small text-primary">حالة الفترة المالية</span>
+                                </div>
+                                <div class="d-flex flex-wrap gap-3 small">
+                                    <span class="badge bg-<?php echo $is_locked ? 'danger' : 'success'; ?> bg-opacity-10 text-<?php echo $is_locked ? 'danger' : 'success'; ?> border border-<?php echo $is_locked ? 'danger' : 'success'; ?> px-3 py-2">
+                                        <i class="bi bi-<?php echo $is_locked ? 'lock' : 'unlock'; ?> me-1"></i>
+                                        <?php echo $is_locked ? 'مقفلة' : 'مفتوحة'; ?>
+                                    </span>
+                                    <span class="badge bg-<?php echo $can_insert ? 'success' : 'secondary'; ?> bg-opacity-10 text-<?php echo $can_insert ? 'success' : 'secondary'; ?> border border-<?php echo $can_insert ? 'success' : 'secondary'; ?> px-3 py-2">
+                                        <i class="bi bi-<?php echo $can_insert ? 'check-circle' : 'x-circle'; ?> me-1"></i>
+                                        <?php echo $can_insert ? 'قابل للتنفيذ' : 'غير قابل للتنفيذ'; ?>
+                                    </span>
+                                    <?php if ($latest_batch): ?>
+                                    <span class="badge bg-warning bg-opacity-10 text-warning border border-warning px-3 py-2">
+                                        <i class="bi bi-archive me-1"></i>
+                                        آخر دفعة: <?php echo get_status_badge((string)($latest_batch['status'] ?? '')); ?>
+                                    </span>
+                                    <?php endif; ?>
+                                </div>
+                            </div>
+                            <?php endif; ?>
+
+                            <hr>
+                            <label class="form-label fw-bold mb-2"><i class="bi bi-lightning me-1"></i> الإجراءات</label>
+                            <div class="ac-actions-grid">
+                                <button type="submit" name="action" value="pre_validate" class="btn btn-outline-primary">
+                                    <i class="bi bi-clipboard-check"></i> فحص مسبق
+                                </button>
+                                <button type="submit" name="action" value="dry_run" class="btn btn-warning text-white">
+                                    <i class="bi bi-play"></i> تجريبي
+                                </button>
+                                <button type="submit" name="action" value="execute" class="btn btn-success"
+                                        onclick="return confirm('تأكيد الإقفال النهائي للسنة المالية <?php echo $fiscal_year; ?>؟\n\n⚠️ لا يمكن التراجع إلا بطلب موثق خلال 48 ساعة.');">
+                                    <i class="bi bi-check-lg"></i> تنفيذ فعلي
+                                </button>
+                                <button type="submit" name="action" value="rollback" class="btn btn-danger"
+                                        onclick="var r=prompt('سبب التراجع (مطلوب):'); if(!r||r.trim()===''){alert('السبب مطلوب للتراجع');return false;} document.querySelector('textarea[name=reason]').value=r; return confirm('تأكيد التراجع عن الإقفال؟');">
+                                    <i class="bi bi-arrow-counterclockwise"></i> تراجع
+                                </button>
+                                <button type="submit" name="action" value="unlock" class="btn btn-secondary"
+                                        onclick="var r=prompt('سبب فتح الفترة (مطلوب):'); if(!r||r.trim()===''){alert('السبب مطلوب');return false;} document.querySelector('textarea[name=reason]').value=r; return true;">
+                                    <i class="bi bi-unlock"></i> فتح الفترات
+                                </button>
+                                <button type="submit" name="action" value="report" class="btn btn-primary">
+                                    <i class="bi bi-file-pdf"></i> تقرير PDF
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <?php if ($tenant_id && $fiscal_year): ?>
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-info-circle" style="color: var(--ac-info);"></i> حالة السنة</h5>
+                    </div>
+                    <div class="ac-card-body">
+                        <?php
+                        $checkBounds = annual_closing_get_fiscal_bounds($pdo, $tenant_id, (int) $fiscal_year);
+                        $jStmt = $pdo->prepare("SELECT COUNT(*) as cnt, COALESCE(SUM(total_debit),0) as td, COALESCE(SUM(total_credit),0) as tc FROM journal_entries je WHERE je.tenant_id = ? AND DATE(je.entry_date) >= ? AND DATE(je.entry_date) < ?");
+                        $jStmt->execute([$tenant_id, $checkBounds['start_date'], $checkBounds['next_start_date']]);
+                        $js = $jStmt->fetch(PDO::FETCH_ASSOC);
+                        $isLockedNow = annual_closing_check_period_locked($pdo, $tenant_id, (int) $fiscal_year);
+                        ?>
+                        <div class="d-flex align-items-center gap-3 mb-3">
+                            <span class="status-pulse <?php echo $isLockedNow ? 'offline' : 'online'; ?>"></span>
+                            <span class="fw-bold"><?php echo $isLockedNow ? 'مقفلة' : 'مفتوحة'; ?></span>
+                            <span class="badge bg-light text-dark"><?php echo $js['cnt'] ?? 0; ?> قيد</span>
+                            <span class="badge bg-light text-dark">مدين: <?php echo number_format($js['td'] ?? 0, 0); ?></span>
+                            <span class="badge bg-light text-dark">دائن: <?php echo number_format($js['tc'] ?? 0, 0); ?></span>
+                        </div>
+                        <?php
+                        $existingBatchStatus = null;
+                        $eb = annual_closing_get_latest_batch($pdo, $tenant_id, (int) $fiscal_year);
+                        if ($eb) { $existingBatchStatus = $eb['status']; }
+                        ?>
+                        <?php if ($existingBatchStatus): ?>
+                        <div class="d-flex align-items-center gap-2">
+                            <span>آخر دفعة:</span>
+                            <?php echo get_status_badge($existingBatchStatus); ?>
+                        </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <?php endif; ?>
+            </div>
+
+            <div class="col-lg-7">
+                <!-- النتائج عند الفحص -->
+                <?php if ($tenant_id && $fiscal_year): ?>
                 <?php
                 $preValidation = $_SESSION['pre_validation_result'] ?? null;
                 unset($_SESSION['pre_validation_result']);
-                if ($preValidation): ?>
-                <div class="card mb-4">
-                    <div class="card-header <?php echo $preValidation['passed'] ? 'bg-success' : 'bg-danger'; ?> text-white">
-                        <h5 class="mb-0"><i class="fas fa-clipboard-check me-2"></i>نتائج فحص ما قبل الإقفال</h5>
+                ?>
+                <?php if ($preValidation): ?>
+                <div class="ac-card">
+                    <div class="ac-card-header" style="background: <?php echo $preValidation['passed'] ? 'var(--ac-success)' : 'var(--ac-danger)'; ?>; color: white; border-bottom: none;">
+                        <h5 class="text-white"><i class="bi bi-clipboard-data"></i> نتائج فحص ما قبل الإقفال</h5>
+                        <span class="badge bg-white text-dark">حرج: <?php echo $preValidation['critical_issues']; ?> | تحذيرات: <?php echo $preValidation['warnings']; ?></span>
                     </div>
-                    <div class="card-body">
-                        <div class="row mb-3">
-                            <div class="col-md-4">
-                                <div class="alert <?php echo $preValidation['passed'] ? 'alert-success' : 'alert-danger'; ?> mb-0">
-                                    <strong>النتيجة:</strong>
-                                    <?php echo $preValidation['passed'] ? 'ناجح' : 'فشل'; ?>
-                                    <br>
-                                    <small>مشاكل حرجة: <?php echo $preValidation['critical_issues']; ?></small>
-                                    <br>
-                                    <small>تحذيرات: <?php echo $preValidation['warnings']; ?></small>
-                                </div>
-                            </div>
-                            <div class="col-md-8 text-end">
-                                <a href="?action=pre_validate&tenant_id=<?php echo $tenant_id; ?>&fiscal_year=<?php echo $fiscal_year; ?>" class="btn btn-sm btn-outline-primary">
-                                    <i class="fas fa-refresh me-1"></i>إعادة الفحص
-                                </a>
-                            </div>
-                        </div>
-
+                    <div class="ac-card-body p-0">
                         <div class="table-responsive">
-                            <table class="table table-sm table-hover">
-                                <thead class="table-light">
+                            <table class="table table-ac mb-0">
+                                <thead>
                                     <tr>
-                                        <th width="40">الحالة</th>
+                                        <th style="width:40px"></th>
                                         <th>الفحص</th>
                                         <th>الخطورة</th>
                                         <th>التفاصيل</th>
@@ -3773,51 +3889,33 @@ if (!empty($entries)) {
                                 </thead>
                                 <tbody>
                                     <?php foreach (($preValidation['checks'] ?? []) as $check): ?>
-                                    <?php
-                                    $severityClass = match($check['severity'] ?? 'info') {
-                                        'critical' => 'table-danger',
-                                        'warning' => 'table-warning',
-                                        'info' => '',
-                                        default => '',
-                                    };
-                                    $icon = match($check['severity'] ?? 'info') {
-                                        'critical' => '<i class="fas fa-times-circle text-danger"></i>',
-                                        'warning' => '<i class="fas fa-exclamation-triangle text-warning"></i>',
-                                        'info' => '<i class="fas fa-info-circle text-info"></i>',
-                                        default => '<i class="fas fa-check-circle text-success"></i>',
-                                    };
-                                    $severityLabel = match($check['severity'] ?? 'info') {
-                                        'critical' => '<span class="badge bg-danger">حرج</span>',
-                                        'warning' => '<span class="badge bg-warning">تحذير</span>',
-                                        'info' => '<span class="badge bg-info">معلومات</span>',
-                                        default => '<span class="badge bg-secondary">غير محدد</span>',
-                                    };
-                                    ?>
-                                    <tr class="<?php echo $severityClass; ?>">
+                                    <tr class="<?php echo ($check['passed'] ?? false) ? '' : 'table-danger'; ?>">
                                         <td>
-                                            <?php if ($check['passed']): ?>
-                                                <i class="fas fa-check-circle text-success"></i>
+                                            <?php if ($check['passed'] ?? false): ?>
+                                                <i class="bi bi-check-circle-fill text-success"></i>
                                             <?php else: ?>
-                                                <i class="fas fa-times-circle text-danger"></i>
+                                                <i class="bi bi-x-circle-fill text-danger"></i>
                                             <?php endif; ?>
                                         </td>
-                                        <td><?php echo htmlspecialchars($check['name'] ?? '-'); ?></td>
-                                        <td><?php echo $severityLabel; ?></td>
+                                        <td class="fw-bold"><?php echo htmlspecialchars($check['name'] ?? '-'); ?></td>
                                         <td>
                                             <?php
-                                            $details = $check['details'] ?? [];
-                                            if (!empty($details)):
-                                                if (is_array($details) && !is_string($details)):
-                                                    echo '<small>';
-                                                    foreach ($details as $key => $val):
-                                                        if (!is_array($val)):
-                                                            echo htmlspecialchars("$key: $val") . '<br>';
-                                                        endif;
-                                                    endforeach;
-                                                    echo '</small>';
-                                                endif;
-                                            endif;
+                                            $sev = $check['severity'] ?? 'info';
+                                            $sevClass = match($sev) { 'critical' => 'danger', 'warning' => 'warning', default => 'info' };
                                             ?>
+                                            <span class="badge bg-<?php echo $sevClass; ?>"><?php echo $sev; ?></span>
+                                        </td>
+                                        <td>
+                                            <small class="text-muted">
+                                            <?php
+                                            $details = $check['details'] ?? [];
+                                            if (is_array($details)) {
+                                                foreach ($details as $k => $v) {
+                                                    if (!is_array($v)) echo htmlspecialchars("$k: $v") . '<br>';
+                                                }
+                                            }
+                                            ?>
+                                            </small>
                                         </td>
                                         <td><small><?php echo htmlspecialchars($check['message'] ?? '-'); ?></small></td>
                                     </tr>
@@ -3829,53 +3927,121 @@ if (!empty($entries)) {
                 </div>
                 <?php endif; ?>
 
-                <div class="card mb-4">
-                    <div class="card-header">
-                        <h5 class="mb-0"><i class="fas fa-list me-2"></i>سجل الإقفال السنوي</h5>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- ================================================================ -->
+        <!-- TAB: REVIEW (المراجعة والاعتماد) -->
+        <!-- ================================================================ -->
+        <?php if ($activeTab === 'review'): ?>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-building"></i> اختر المؤسسة والسنة</h5>
                     </div>
-                    <div class="card-body">
-                        <?php if (empty($batches)): ?>
-                            <p class="text-muted mb-0">لا توجد عمليات إقفال سابقة</p>
+                    <div class="ac-card-body">
+                        <form method="GET" action="?tab=review" class="row g-2">
+                            <input type="hidden" name="tab" value="review">
+                            <div class="col-md-6">
+                                <select name="tenant_id" class="form-select" required>
+                                    <option value="">-- المؤسسة --</option>
+                                    <?php foreach ($tenants as $t): ?>
+                                        <option value="<?php echo $t['id']; ?>" <?php echo $tenant_id == $t['id'] ? 'selected' : ''; ?>>
+                                            <?php echo htmlspecialchars($t['name']); ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <select name="fiscal_year" class="form-select" required>
+                                    <?php for ($y = date('Y'); $y >= date('Y') - 5; $y--): ?>
+                                        <option value="<?php echo $y; ?>" <?php echo $fiscal_year == $y ? 'selected' : ''; ?>>
+                                            <?php echo $y; ?>
+                                        </option>
+                                    <?php endfor; ?>
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i></button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <?php if (!empty($batchDetails) && $batchDetails): ?>
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-clipboard-check" style="color: var(--ac-info);"></i> مراجعة العينات</h5>
+                        <?php
+                        $reviewSummary = $batchDetails['review_summary'] ?? [];
+                        ?>
+                        <span class="badge bg-<?php echo ($reviewSummary['can_approve'] ?? false) ? 'success' : 'warning'; ?>">
+                            <?php echo ($reviewSummary['can_approve'] ?? false) ? 'جاهز' : ($reviewSummary['total'] > 0 ? 'قيد المراجعة' : 'لم تُنشأ'); ?>
+                        </span>
+                    </div>
+                    <div class="ac-card-body">
+                        <?php if (empty($batchDetails['sample_reviews'] ?? [])): ?>
+                            <form method="POST" class="d-inline">
+                                <?php echo csrf_input(); ?>
+                                <input type="hidden" name="action" value="generate_samples">
+                                <input type="hidden" name="tenant_id" value="<?php echo $tenant_id; ?>">
+                                <input type="hidden" name="fiscal_year" value="<?php echo $fiscal_year; ?>">
+                                <button type="submit" class="btn btn-primary"><i class="bi bi-shuffle me-1"></i> توليد عينات عشوائية</button>
+                            </form>
                         <?php else: ?>
-                            <div class="table-responsive">
-                                <table class="table table-hover">
+                            <div class="mb-2">
+                                <small class="text-muted">
+                                    <i class="bi bi-check-circle text-success"></i> تمت: <?php echo $reviewSummary['passed'] ?? 0; ?>
+                                    / <?php echo $reviewSummary['total'] ?? 0; ?>
+                                    | المطلوب: <?php echo $reviewSummary['required'] ?? 0; ?>
+                                    | <i class="bi bi-x-circle text-danger"></i> فاشل: <?php echo $reviewSummary['failed'] ?? 0; ?>
+                                </small>
+                            </div>
+                            <div class="table-responsive" style="max-height: 350px; overflow-y: auto;">
+                                <table class="table table-ac table-sm">
                                     <thead>
                                         <tr>
-                                            <th>#</th>
-                                            <th>المرجع</th>
-                                            <th>المؤسسة</th>
-                                            <th>السنة المالية</th>
+                                            <th>الحساب</th>
+                                            <th>مدين</th>
+                                            <th>دائن</th>
                                             <th>الحالة</th>
-<th>المنفذ</th>
-                                            <th>تاريخ التنفيذ</th>
-                                            <th>إشعار</th>
-                                            <th>إجراءات</th>
+                                            <th>إجراء</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <?php foreach ($batches as $batch): ?>
-                                            <?php
-                                            $batchResult = json_decode((string) ($batch['final_result'] ?? '{}'), true);
-                                            $completionNotifiedAt = $batchResult['completion_notification_sent_at'] ?? null;
-                                            $rollbackNotifiedAt = $batchResult['rollback_notification_sent_at'] ?? null;
-                                            $notificationAt = $completionNotifiedAt ?: $rollbackNotifiedAt;
-                                            ?>
-                                            <tr>
-                                                <td><?php echo $batch['id']; ?></td>
-                                                <td><code><?php echo htmlspecialchars(annual_closing_batch_reference($batch['batch_uuid'] ?? null, isset($batch['id']) ? (int) $batch['id'] : null)); ?></code></td>
-                                                <td><?php echo htmlspecialchars($batch['tenant_name']); ?></td>
-                                                <td><?php echo $batch['fiscal_year']; ?></td>
-                                                <td><?php echo get_status_badge($batch['status']); ?></td>
-                                                <td><?php echo htmlspecialchars($batch['executor_name'] ?? '-'); ?></td>
-                                                <td><?php echo $batch['executed_at'] ? date('Y-m-d H:i', strtotime($batch['executed_at'])) : '-'; ?></td>
-                                                <td><?php echo $notificationAt ? date('Y-m-d H:i', strtotime((string) $notificationAt)) : '-'; ?></td>
-                                                <td>
-                                                    <a href="?action=batch_details&tenant_id=<?php echo $batch['tenant_id']; ?>&fiscal_year=<?php echo $batch['fiscal_year']; ?>"
-                                                       class="btn btn-xs btn-outline-info" title="عرض التفاصيل">
-                                                        <i class="fas fa-eye"></i>
-                                                    </a>
-                                                </td>
-                                            </tr>
+                                        <?php foreach (($batchDetails['sample_reviews'] ?? []) as $sample): ?>
+                                        <tr>
+                                            <td><small><?php echo htmlspecialchars(($sample['account_code'] ?? '') . ' - ' . ($sample['account_name'] ?? '')); ?></small></td>
+                                            <td><small><?php echo format_amount($sample['debit'] ?? 0); ?></small></td>
+                                            <td><small><?php echo format_amount($sample['credit'] ?? 0); ?></small></td>
+                                            <td>
+                                                <?php if (($sample['review_status'] ?? '') === 'reviewed'): ?>
+                                                    <?php if ($sample['is_passed'] ?? false): ?>
+                                                        <i class="bi bi-check-circle-fill text-success"></i>
+                                                    <?php else: ?>
+                                                        <i class="bi bi-x-circle-fill text-danger"></i>
+                                                    <?php endif; ?>
+                                                <?php else: ?>
+                                                    <i class="bi bi-clock text-warning"></i>
+                                                <?php endif; ?>
+                                            </td>
+                                            <td>
+                                                <?php if (($sample['review_status'] ?? '') !== 'reviewed'): ?>
+                                                <form method="POST" class="d-inline">
+                                                    <?php echo csrf_input(); ?>
+                                                    <input type="hidden" name="action" value="review_sample">
+                                                    <input type="hidden" name="review_id" value="<?php echo $sample['id']; ?>">
+                                                    <button type="submit" name="is_passed" value="1" class="btn btn-sm btn-outline-success p-1" title="ناجح"><i class="bi bi-check-lg"></i></button>
+                                                    <button type="submit" name="is_passed" value="0" class="btn btn-sm btn-outline-danger p-1" title="فاشل"><i class="bi bi-x-lg"></i></button>
+                                                </form>
+                                                <?php else: ?>
+                                                    <small class="text-muted">تم</small>
+                                                <?php endif; ?>
+                                            </td>
+                                        </tr>
                                         <?php endforeach; ?>
                                     </tbody>
                                 </table>
@@ -3883,68 +4049,378 @@ if (!empty($entries)) {
                         <?php endif; ?>
                     </div>
                 </div>
+                <?php endif; ?>
+            </div>
 
-                <?php if ($action === 'check' && $tenant_id && $fiscal_year): ?>
-                <div class="card">
-                    <div class="card-header bg-info text-white">
-                        <h5 class="mb-0">فحص الحالة - سنة <?php echo $fiscal_year; ?></h5>
+            <div class="col-md-6">
+                <?php if (!empty($batchDetails) && $batchDetails): ?>
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-list-check" style="color: var(--ac-warning);"></i> مهام ما بعد الإقفال</h5>
+                        <?php $taskSummary = $batchDetails['task_summary'] ?? []; ?>
+                        <span class="badge bg-<?php echo ($taskSummary['can_final_approve'] ?? false) ? 'success' : 'secondary'; ?>">
+                            <?php echo ($taskSummary['completed'] ?? 0) . '/' . ($taskSummary['total'] ?? 0); ?>
+                        </span>
                     </div>
-                    <div class="card-body">
-                        <?php
-                        $checkBounds = annual_closing_get_fiscal_bounds($pdo, $tenant_id, (int) $fiscal_year);
-                        $stmt = $pdo->prepare("
-                            SELECT COUNT(*) as total_entries,
-                                SUM(total_debit) as total_debit,
-                                SUM(total_credit) as total_credit
-                            FROM journal_entries je
-                            WHERE je.tenant_id = ? AND DATE(je.entry_date) >= ? AND DATE(je.entry_date) < ?
-                        ");
-                        $stmt->execute([$tenant_id, $checkBounds['start_date'], $checkBounds['next_start_date']]);
-                        $journalStats = $stmt->fetch(PDO::FETCH_ASSOC);
-                        ?>
-                        <div class="row">
-                            <div class="col-md-4">
-                                <div class="card bg-light">
-                                    <div class="card-body">
-                                        <h6 class="text-muted">عدد القيود</h6>
-                                        <h3><?php echo $journalStats['total_entries'] ?? 0; ?></h3>
-                                    </div>
-                                </div>
+                    <div class="ac-card-body p-0">
+                        <table class="table table-ac mb-0">
+                            <thead>
+                                <tr><th>المهمة</th><th>الحالة</th><th>إجراء</th></tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach (($batchDetails['post_close_tasks'] ?? []) as $task): ?>
+                                <tr>
+                                    <td>
+                                        <?php echo htmlspecialchars($task['task_label'] ?? ''); ?>
+                                        <?php if ($task['is_required'] ?? false): ?><span class="text-danger">*</span><?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if (($task['status'] ?? '') === 'completed'): ?>
+                                            <span class="badge bg-success">مكتمل</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-warning">قيد التنفيذ</span>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td>
+                                        <?php if (($task['status'] ?? '') !== 'completed'): ?>
+                                        <form method="POST" class="d-inline">
+                                            <?php echo csrf_input(); ?>
+                                            <input type="hidden" name="action" value="complete_task">
+                                            <input type="hidden" name="task_id" value="<?php echo $task['id']; ?>">
+                                            <input type="hidden" name="task_notes" value="تم الإتمام">
+                                            <button type="submit" class="btn btn-sm btn-outline-success"><i class="bi bi-check"></i></button>
+                                        </form>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-patch-check" style="color: var(--ac-primary);"></i> الاعتماد النهائي</h5>
+                        <?php $canApprove = $batchDetails['can_super_admin_approve'] ?? false; ?>
+                        <span class="badge bg-<?php echo $canApprove ? 'success' : 'secondary'; ?>">
+                            <?php echo $canApprove ? 'جاهز' : 'غير جاهز'; ?>
+                        </span>
+                    </div>
+                    <div class="ac-card-body">
+                        <?php $approvals = $batchDetails['approvals'] ?? []; ?>
+                        <?php if (!empty($approvals)): ?>
+                            <div class="table-responsive">
+                                <table class="table table-ac table-sm">
+                                    <thead>
+                                        <tr><th>التوقيع</th><th>التاريخ</th><th>ملاحظات</th></tr>
+                                    </thead>
+                                    <tbody>
+                                        <?php foreach ($approvals as $ap): ?>
+                                        <tr>
+                                            <td><code><small><?php echo htmlspecialchars(substr($ap['signature_hash'] ?? '', 0, 16)); ?></small></code></td>
+                                            <td><small><?php echo isset($ap['approved_at']) ? date('Y-m-d H:i', strtotime($ap['approved_at'])) : '-'; ?></small></td>
+                                            <td><small><?php echo htmlspecialchars($ap['approval_notes'] ?? '-'); ?></small></td>
+                                        </tr>
+                                        <?php endforeach; ?>
+                                    </tbody>
+                                </table>
                             </div>
-                            <div class="col-md-4">
-                                <div class="card bg-light">
-                                    <div class="card-body">
-                                        <h6 class="text-muted">إجمالي المدين</h6>
-                                        <h3><?php echo number_format($journalStats['total_debit'] ?? 0, 2); ?></h3>
-                                    </div>
-                                </div>
+                        <?php endif; ?>
+                        <?php if ($canApprove): ?>
+                        <form method="POST">
+                            <?php echo csrf_input(); ?>
+                            <input type="hidden" name="action" value="approve">
+                            <input type="hidden" name="tenant_id" value="<?php echo $tenant_id; ?>">
+                            <input type="hidden" name="fiscal_year" value="<?php echo $fiscal_year; ?>">
+                            <div class="mb-2">
+                                <textarea name="approval_notes" class="form-control" rows="2" placeholder="ملاحظات الاعتماد (اختياري)"></textarea>
                             </div>
-                            <div class="col-md-4">
-                                <div class="card bg-light">
-                                    <div class="card-body">
-                                        <h6 class="text-muted">إجمالي الدائن</h6>
-                                        <h3><?php echo number_format($journalStats['total_credit'] ?? 0, 2); ?></h3>
-                                    </div>
-                                </div>
-                            </div>
+                            <button type="submit" class="btn btn-primary" onclick="return confirm('تأكيد الاعتماد النهائي؟');">
+                                <i class="bi bi-patch-check-fill me-1"></i> اعتماد نهائي
+                            </button>
+                        </form>
+                        <?php else: ?>
+                        <div class="alert alert-info mb-0">
+                            <i class="bi bi-info-circle"></i>
+                            يجب إتمام جميع مهام ما بعد الإقفال ومراجعة العينات أولاً.
                         </div>
-                        <div class="mt-3">
-                            <?php if ($is_locked): ?>
-                                <div class="alert alert-danger">
-                                    <i class="fas fa-lock me-2"></i>السنة المالية مقفلة - لا يمكن إضافة قيود
-                                </div>
-                            <?php else: ?>
-                                <div class="alert alert-success">
-                                    <i class="fas fa-lock-open me-2"></i>السنة المالية مفتوحة - يمكن إضافة قيود
-                                </div>
-                            <?php endif; ?>
-                        </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+                <?php else: ?>
+                <div class="ac-card">
+                    <div class="ac-card-body text-center py-5">
+                        <i class="bi bi-inbox fs-1 text-muted d-block mb-3"></i>
+                        <p class="text-muted">اختر مؤسسة وسنة مالية لعرض تفاصيل المراجعة</p>
                     </div>
                 </div>
                 <?php endif; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- ================================================================ -->
+        <!-- TAB: HISTORY (السجل) -->
+        <!-- ================================================================ -->
+        <?php if ($activeTab === 'history'): ?>
+        <div class="ac-card">
+            <div class="ac-card-header">
+                <h5><i class="bi bi-list-ul" style="color: var(--ac-primary);"></i> سجل عمليات الإقفال السنوي</h5>
+                <span class="badge bg-primary"><?php echo count($batches); ?> عملية</span>
+            </div>
+            <div class="ac-card-body p-0">
+                <?php if (empty($batches)): ?>
+                    <div class="text-center py-5 text-muted">
+                        <i class="bi bi-inbox fs-1 d-block mb-2"></i>
+                        لا توجد عمليات إقفال سابقة
+                    </div>
+                <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-ac">
+                        <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>المرجع</th>
+                                <th>المؤسسة</th>
+                                <th>السنة</th>
+                                <th>الحالة</th>
+                                <th>المنفذ</th>
+                                <th>التاريخ</th>
+                                <th>صافي الربح</th>
+                                <th>إجراءات</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($batches as $b): ?>
+                            <?php
+                            $bResult = json_decode((string) ($b['final_result'] ?? '{}'), true);
+                            $bNetProfit = (float) ($bResult['net_profit'] ?? 0);
+                            $bNotificationAt = ($bResult['completion_notification_sent_at'] ?? $bResult['rollback_notification_sent_at'] ?? null);
+                            ?>
+                            <tr>
+                                <td><?php echo $b['id']; ?></td>
+                                <td><code><?php echo htmlspecialchars(annual_closing_batch_reference($b['batch_uuid'] ?? null, (int) ($b['id'] ?? 0))); ?></code></td>
+                                <td><strong><?php echo htmlspecialchars($b['tenant_name'] ?? '-'); ?></strong></td>
+                                <td><?php echo $b['fiscal_year'] ?? '-'; ?></td>
+                                <td><?php echo get_status_badge($b['status'] ?? ''); ?></td>
+                                <td><?php echo htmlspecialchars($b['executor_name'] ?? '-'); ?></td>
+                                <td class="small"><?php echo isset($b['executed_at']) ? date('Y-m-d H:i', strtotime($b['executed_at'])) : '-'; ?></td>
+                                <td class="fw-bold <?php echo $bNetProfit >= 0 ? 'text-success' : 'text-danger'; ?>"><?php echo format_amount($bNetProfit); ?></td>
+                                <td>
+                                    <div class="d-flex gap-1">
+                                        <?php if ($b['tenant_id'] && $b['fiscal_year']): ?>
+                                        <a href="?tab=review&tenant_id=<?php echo $b['tenant_id']; ?>&fiscal_year=<?php echo $b['fiscal_year']; ?>" class="btn btn-sm btn-outline-info" title="تفاصيل"><i class="bi bi-eye"></i></a>
+                                        <a href="?tab=execute&tenant_id=<?php echo $b['tenant_id']; ?>&fiscal_year=<?php echo $b['fiscal_year']; ?>" class="btn btn-sm btn-outline-primary" title="فتح في التنفيذ"><i class="bi bi-arrow-up-right"></i></a>
+                                        <?php endif; ?>
+                                    </div>
+                                </td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- ================================================================ -->
+        <!-- TAB: ANALYTICS (التحليلات) -->
+        <!-- ================================================================ -->
+        <?php if ($activeTab === 'analytics'): ?>
+        <div class="row g-3 mb-4">
+            <div class="col-md-3 col-6">
+                <div class="ac-stat" style="--bg-from: #6366f1; --bg-to: #8b5cf6;">
+                    <div class="ac-stat-icon"><i class="bi bi-boxes"></i></div>
+                    <div class="ac-stat-value"><?php echo $analytics['total_batches']; ?></div>
+                    <div class="ac-stat-label">إجمالي الدُفعات</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="ac-stat" style="--bg-from: #10b981; --bg-to: #34d399;">
+                    <div class="ac-stat-icon"><i class="bi bi-check-circle"></i></div>
+                    <div class="ac-stat-value"><?php echo $analytics['success_rate']; ?>%</div>
+                    <div class="ac-stat-label">معدل النجاح</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="ac-stat" style="--bg-from: #f59e0b; --bg-to: #fbbf24;">
+                    <div class="ac-stat-icon"><i class="bi bi-cash-stack"></i></div>
+                    <div class="ac-stat-value"><?php echo format_amount((float) $totalNetProfit); ?></div>
+                    <div class="ac-stat-label">صافي الأرباح</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="ac-stat" style="--bg-from: #06b6d4; --bg-to: #22d3ee;">
+                    <div class="ac-stat-icon"><i class="bi bi-building"></i></div>
+                    <div class="ac-stat-value"><?php echo count($tenants); ?></div>
+                    <div class="ac-stat-label">المؤسسات</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-bar-chart" style="color: var(--ac-primary);"></i> توزيع الحالات</h5>
+                    </div>
+                    <div class="ac-card-body">
+                        <?php
+                        $statusData = [
+                            'approved' => ['label' => 'معتمد', 'count' => $analytics['approved_batches'], 'color' => '#6366f1'],
+                            'completed' => ['label' => 'مكتمل', 'count' => $analytics['completed_batches'], 'color' => '#10b981'],
+                            'draft' => ['label' => 'مسودة/تجريبي', 'count' => $analytics['draft_batches'], 'color' => '#f59e0b'],
+                            'failed' => ['label' => 'فاشل', 'count' => $analytics['failed_batches'], 'color' => '#ef4444'],
+                            'rolled_back' => ['label' => 'مردود', 'count' => $analytics['rolled_back'], 'color' => '#64748b'],
+                        ];
+                        $maxStatus = max(array_column($statusData, 'count')) ?: 1;
+                        ?>
+                        <?php foreach ($statusData as $sd): ?>
+                        <div class="d-flex align-items-center gap-3 mb-2">
+                            <span style="width: 100px; font-size: 0.85rem;"><?php echo $sd['label']; ?></span>
+                            <div class="progress flex-grow-1 progress-thin">
+                                <div class="progress-bar" role="progressbar"
+                                     style="width: <?php echo ($sd['count'] / $maxStatus) * 100; ?>%; background: <?php echo $sd['color']; ?>;"
+                                     aria-valuenow="<?php echo $sd['count']; ?>" aria-valuemin="0" aria-valuemax="<?php echo $maxStatus; ?>">
+                                </div>
+                            </div>
+                            <span class="badge bg-light text-dark fw-bold"><?php echo $sd['count']; ?></span>
+                        </div>
+                        <?php endforeach; ?>
+                    </div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="ac-card">
+                    <div class="ac-card-header">
+                        <h5><i class="bi bi-calendar-range" style="color: var(--ac-success);"></i> التوزيع السنوي</h5>
+                    </div>
+                    <div class="ac-card-body">
+                        <?php if (empty($yearDistribution)): ?>
+                            <div class="text-center py-4 text-muted">لا توجد بيانات</div>
+                        <?php else: ?>
+                            <?php $maxYr = max($yearDistribution) ?: 1; ?>
+                            <?php foreach ($yearDistribution as $year => $count): ?>
+                            <div class="d-flex align-items-center gap-3 mb-2">
+                                <span class="fw-bold" style="min-width: 60px;"><?php echo $year; ?></span>
+                                <div class="progress flex-grow-1 progress-thin">
+                                    <div class="progress-bar" role="progressbar"
+                                         style="width: <?php echo ($count / $maxYr) * 100; ?>%; background: linear-gradient(90deg, #10b981, #34d399);"
+                                         aria-valuenow="<?php echo $count; ?>" aria-valuemin="0" aria-valuemax="<?php echo $maxYr; ?>">
+                                    </div>
+                                </div>
+                                <span class="badge bg-light text-dark fw-bold"><?php echo $count; ?></span>
+                            </div>
+                            <?php endforeach; ?>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ac-card mt-3">
+            <div class="ac-card-header">
+                <h5><i class="bi bi-clock-history" style="color: var(--ac-info);"></i> سجل الإقفالات التفصيلي</h5>
+            </div>
+            <div class="ac-card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-ac">
+                        <thead>
+                            <tr>
+                                <th>السنة</th>
+                                <th>المؤسسة</th>
+                                <th>الحالة</th>
+                                <th>صافي الربح</th>
+                                <th>إجمالي الإيرادات</th>
+                                <th>إجمالي المصروفات</th>
+                                <th>الأصول</th>
+                                <th>الخصوم</th>
+                                <th>تاريخ التنفيذ</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($batches as $b): ?>
+                            <?php
+                            $br = json_decode((string) ($b['final_result'] ?? '{}'), true);
+                            $reports = $br['unified_reports'] ?? [];
+                            $is_stmt = $reports['income_statement'] ?? [];
+                            $bs = $reports['balance_sheet'] ?? [];
+                            ?>
+                            <tr>
+                                <td class="fw-bold"><?php echo $b['fiscal_year'] ?? '-'; ?></td>
+                                <td><?php echo htmlspecialchars($b['tenant_name'] ?? '-'); ?></td>
+                                <td><?php echo get_status_badge($b['status'] ?? ''); ?></td>
+                                <td class="fw-bold <?php echo ((float)($br['net_profit'] ?? 0)) >= 0 ? 'text-success' : 'text-danger'; ?>">
+                                    <?php echo format_amount((float)($br['net_profit'] ?? 0)); ?>
+                                </td>
+                                <td><?php echo format_amount((float)($is_stmt['revenue'] ?? 0)); ?></td>
+                                <td><?php echo format_amount((float)($is_stmt['expenses'] ?? 0)); ?></td>
+                                <td><?php echo format_amount((float)($bs['assets'] ?? 0)); ?></td>
+                                <td><?php echo format_amount((float)($bs['liabilities'] ?? 0)); ?></td>
+                                <td class="small"><?php echo isset($b['executed_at']) ? date('Y-m-d', strtotime($b['executed_at'])) : '-'; ?></td>
+                            </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <?php endif; ?>
+
+        <!-- ================================================================ -->
+        <!-- الفترات المقفلة (تظهر في كل التبويبات) -->
+        <!-- ================================================================ -->
+        <?php if ($activeTab !== 'dashboard' && $activeTab !== 'analytics'): ?>
+        <div class="ac-card mt-3">
+            <div class="ac-card-header">
+                <h5><i class="bi bi-lock" style="color: var(--ac-warning);"></i> الفترات المقفلة</h5>
+                <span class="badge bg-secondary"><?php echo count($period_locks); ?></span>
+            </div>
+            <div class="ac-card-body">
+                <?php if (empty($period_locks)): ?>
+                    <p class="text-muted mb-0">لا توجد فترات مقفلة</p>
+                <?php else: ?>
+                    <div class="table-responsive">
+                        <table class="table table-ac table-sm">
+                            <thead>
+                                <tr><th>المؤسسة</th><th>السنة</th><th>النوع</th><th>الحالة</th></tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ($period_locks as $lock): ?>
+                                <tr>
+                                    <td><?php echo htmlspecialchars($lock['tenant_name'] ?? '-'); ?></td>
+                                    <td><?php echo $lock['fiscal_year'] ?? '-'; ?></td>
+                                    <td><?php echo htmlspecialchars($lock['period_type'] ?? '-'); ?></td>
+                                    <td>
+                                        <?php if ($lock['is_locked'] ?? false): ?>
+                                            <span class="badge bg-danger"><i class="bi bi-lock-fill"></i> مقفول</span>
+                                        <?php else: ?>
+                                            <span class="badge bg-success"><i class="bi bi-unlock-fill"></i> مفتوح</span>
+                                        <?php endif; ?>
+                                    </td>
+                                </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+        <?php endif; ?>
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Dark mode toggle support
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('car_detailing_theme');
+            if (savedTheme === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        });
+    </script>
 </body>
 </html>
 

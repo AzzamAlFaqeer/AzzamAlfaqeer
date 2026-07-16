@@ -2930,6 +2930,8 @@ CREATE TABLE fy_t16_2027.institution_settings (
     accounting_period_type character varying(20) DEFAULT 'monthly'::character varying NOT NULL,
     allow_open_periods smallint DEFAULT 0 NOT NULL,
     require_period_closure smallint DEFAULT 1 NOT NULL,
+    currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
+    currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
     CONSTRAINT chk_fiscal_year_start_month CHECK (((fiscal_year_start_month >= 1) AND (fiscal_year_start_month <= 12))),
     CONSTRAINT chk_institution_settings_backup_frequency CHECK (((backup_frequency)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying])::text[])))
@@ -5327,6 +5329,8 @@ CREATE TABLE fy_t17_2027.institution_settings (
     accounting_period_type character varying(20) DEFAULT 'monthly'::character varying NOT NULL,
     allow_open_periods smallint DEFAULT 0 NOT NULL,
     require_period_closure smallint DEFAULT 1 NOT NULL,
+    currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
+    currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
     CONSTRAINT chk_fiscal_year_start_month CHECK (((fiscal_year_start_month >= 1) AND (fiscal_year_start_month <= 12))),
     CONSTRAINT chk_institution_settings_backup_frequency CHECK (((backup_frequency)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying])::text[])))
@@ -7724,6 +7728,8 @@ CREATE TABLE fy_t18_2027.institution_settings (
     accounting_period_type character varying(20) DEFAULT 'monthly'::character varying NOT NULL,
     allow_open_periods smallint DEFAULT 0 NOT NULL,
     require_period_closure smallint DEFAULT 1 NOT NULL,
+    currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
+    currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
     CONSTRAINT chk_fiscal_year_start_month CHECK (((fiscal_year_start_month >= 1) AND (fiscal_year_start_month <= 12))),
     CONSTRAINT chk_institution_settings_backup_frequency CHECK (((backup_frequency)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying])::text[])))
@@ -10121,6 +10127,8 @@ CREATE TABLE fy_t4_2027.institution_settings (
     accounting_period_type character varying(20) DEFAULT 'monthly'::character varying NOT NULL,
     allow_open_periods smallint DEFAULT 0 NOT NULL,
     require_period_closure smallint DEFAULT 1 NOT NULL,
+    currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
+    currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
     CONSTRAINT chk_fiscal_year_start_month CHECK (((fiscal_year_start_month >= 1) AND (fiscal_year_start_month <= 12))),
     CONSTRAINT chk_institution_settings_backup_frequency CHECK (((backup_frequency)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying])::text[])))
@@ -12697,6 +12705,8 @@ CREATE TABLE public.institution_settings (
     allow_open_periods smallint DEFAULT 0 NOT NULL,
     require_period_closure smallint DEFAULT 1 NOT NULL,
     require_employee_for_invoice smallint DEFAULT 0 NOT NULL,
+    currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
+    currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
     developer_phone character varying(30),
     developer_email character varying(150),
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
@@ -22201,5 +22211,4 @@ ALTER TABLE ONLY public.post_closing_tasks
 --
 -- PostgreSQL database dump complete
 --
-
 

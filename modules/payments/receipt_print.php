@@ -166,7 +166,7 @@ render_report_print_header('سند قبض عام', $subtitle, $printOptions);
     <section class="report-pro__stats">
         <div class="report-pro__stat">
             <div class="report-pro__stat-label">إجمالي مبلغ السند</div>
-            <div class="report-pro__stat-value"><?php echo number_format((float) $voucher['amount'], 2); ?> ر.س</div>
+            <div class="report-pro__stat-value"><?php echo format_amount((float) $voucher['amount']); ?></div>
             <div class="report-pro__stat-sub">المبلغ المقبوض فعليًا</div>
         </div>
         <div class="report-pro__stat">
@@ -181,7 +181,7 @@ render_report_print_header('سند قبض عام', $subtitle, $printOptions);
         </div>
         <div class="report-pro__stat">
             <div class="report-pro__stat-label">المتبقي على العميل</div>
-            <div class="report-pro__stat-value <?php echo $isSettlementVoucher && (float) $customerRemaining > 0 ? 'report-pro__stat-value--danger' : ''; ?>"><?php echo $isSettlementVoucher ? number_format((float) $customerRemaining, 2) . ' ر.س' : '-'; ?></div>
+            <div class="report-pro__stat-value <?php echo $isSettlementVoucher && (float) $customerRemaining > 0 ? 'report-pro__stat-value--danger' : ''; ?>"><?php echo $isSettlementVoucher ? format_amount((float) $customerRemaining) : '-'; ?></div>
             <div class="report-pro__stat-sub"><?php echo $isSettlementVoucher ? ((float) $customerRemaining > 0 ? 'بعد هذا السداد' : 'تم إغلاق المديونية الحالية') : 'غير مرتبط بسداد مجمع'; ?></div>
         </div>
     </section>
@@ -231,9 +231,9 @@ render_report_print_header('سند قبض عام', $subtitle, $printOptions);
                                 <td><?php echo htmlspecialchars($payment['invoice_number'] ?: ('#' . (int) $payment['invoice_id'])); ?></td>
                                 <td><?php echo htmlspecialchars($payment['invoice_date'] ?: '-'); ?></td>
                                 <td><?php echo htmlspecialchars($carLabel); ?></td>
-                                <td><?php echo number_format((float) $payment['total_amount'], 2); ?> ر.س</td>
-                                <td><?php echo number_format((float) $payment['amount'], 2); ?> ر.س</td>
-                                <td class="<?php echo (float) $payment['remaining_credit'] > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo number_format((float) $payment['remaining_credit'], 2); ?> ر.س</td>
+                                <td><?php echo format_amount((float) $payment['total_amount']); ?></td>
+                                <td><?php echo format_amount((float) $payment['amount']); ?></td>
+                                <td class="<?php echo (float) $payment['remaining_credit'] > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo format_amount((float) $payment['remaining_credit']); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>

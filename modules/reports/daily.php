@@ -111,7 +111,7 @@ render_report_hero(
     [
         ['label' => 'الفترة', 'value' => report_print_escape($startDate . ' - ' . $endDate)],
         ['label' => 'عدد الفواتير', 'value' => (string) (int) ($invoiceStats['total_invoices'] ?? 0)],
-        ['label' => 'صافي تشغيلي', 'value' => report_print_escape(number_format((float) $profitPreview, 2) . ' ر.س'), 'style' => $profitPreview < 0 ? 'color:#b42318' : ''],
+        ['label' => 'صافي تشغيلي', 'value' => report_print_escape(format_amount((float) $profitPreview)), 'style' => $profitPreview < 0 ? 'color:#b42318' : ''],
     ],
     'report-doc'
 );
@@ -120,10 +120,10 @@ ob_start();
 ?>
 <div class="report-doc__stats">
     <?php
-    render_report_stat('إجمالي الفواتير', number_format((float) $invoiceStats['total_revenue'], 2) . ' ر.س', '', false, 'report-doc');
-    render_report_stat('إجمالي الكاش المقبوض', number_format((float) $invoiceStats['total_cash'] + (float) $paymentStats['extra_cash_collections'], 2) . ' ر.س', '', false, 'report-doc');
-    render_report_stat('إجمالي الشبكة المقبوض', number_format((float) $invoiceStats['total_network'] + (float) $paymentStats['extra_network_collections'], 2) . ' ر.س', '', false, 'report-doc');
-    render_report_stat('الآجل المتبقي', number_format((float) $invoiceStats['total_credit'], 2) . ' ر.س', '', true, 'report-doc');
+    render_report_stat('إجمالي الفواتير', format_amount((float) $invoiceStats['total_revenue']), '', false, 'report-doc');
+    render_report_stat('إجمالي الكاش المقبوض', format_amount((float) $invoiceStats['total_cash'] + (float) $paymentStats['extra_cash_collections']), '', false, 'report-doc');
+    render_report_stat('إجمالي الشبكة المقبوض', format_amount((float) $invoiceStats['total_network'] + (float) $paymentStats['extra_network_collections']), '', false, 'report-doc');
+    render_report_stat('الآجل المتبقي', format_amount((float) $invoiceStats['total_credit']), '', true, 'report-doc');
     ?>
 </div>
 <?php
@@ -134,10 +134,10 @@ ob_start();
 ?>
 <div class="report-doc__stats">
     <?php
-    render_report_stat('المصروفات', number_format((float) $expenseStats['total_expenses'], 2) . ' ر.س', '', true, 'report-doc');
-    render_report_stat('العمولات', number_format((float) $commissionStats['total_commissions'], 2) . ' ر.س', '', false, 'report-doc');
-    render_report_stat('إجمالي التحصيل', number_format((float) $netCollected, 2) . ' ر.س', '', false, 'report-doc');
-    render_report_stat('صافي تشغيلي', number_format((float) $profitPreview, 2) . ' ر.س', '', $profitPreview < 0, 'report-doc');
+    render_report_stat('المصروفات', format_amount((float) $expenseStats['total_expenses']), '', true, 'report-doc');
+    render_report_stat('العمولات', format_amount((float) $commissionStats['total_commissions']), '', false, 'report-doc');
+    render_report_stat('إجمالي التحصيل', format_amount((float) $netCollected), '', false, 'report-doc');
+    render_report_stat('صافي تشغيلي', format_amount((float) $profitPreview), '', $profitPreview < 0, 'report-doc');
     ?>
 </div>
 <?php
@@ -157,10 +157,10 @@ ob_start();
                     <td><?php echo date('Y-m-d H:i', strtotime($invoice['invoice_date'])); ?></td>
                     <td><?php echo htmlspecialchars($invoice['customer_name'] ?: '-'); ?></td>
                     <td><?php echo htmlspecialchars($invoice['plate_number'] ?: '-'); ?></td>
-                    <td><?php echo number_format((float) $invoice['cash_paid'], 2); ?></td>
-                    <td><?php echo number_format((float) $invoice['network_paid'], 2); ?></td>
-                    <td class="is-danger"><?php echo number_format((float) $invoice['remaining_credit'], 2); ?></td>
-                    <td><?php echo number_format((float) $invoice['total_amount'], 2); ?></td>
+                    <td><?php echo format_amount((float) $invoice['cash_paid']); ?></td>
+                    <td><?php echo format_amount((float) $invoice['network_paid']); ?></td>
+                    <td class="is-danger"><?php echo format_amount((float) $invoice['remaining_credit']); ?></td>
+                    <td><?php echo format_amount((float) $invoice['total_amount']); ?></td>
                 </tr>
             <?php endforeach; ?>
             </tbody>
@@ -189,16 +189,16 @@ render_report_print_footer(true, ['compact' => true, 'show_toolbar' => false]);
     </div></div>
 
     <div class="row mb-4">
-        <div class="col-md-3 mb-3"><div class="card h-100 bg-primary text-white"><div class="card-body text-center"><div class="h3"><?php echo number_format((float)$invoiceStats['total_revenue'],2); ?></div><small>إجمالي الفواتير</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100 bg-success text-white"><div class="card-body text-center"><div class="h3"><?php echo number_format((float)$invoiceStats['total_cash'] + (float)$paymentStats['extra_cash_collections'],2); ?></div><small>إجمالي الكاش المقبوض</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100 bg-info text-white"><div class="card-body text-center"><div class="h3"><?php echo number_format((float)$invoiceStats['total_network'] + (float)$paymentStats['extra_network_collections'],2); ?></div><small>إجمالي الشبكة المقبوض</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100 bg-warning text-dark"><div class="card-body text-center"><div class="h3"><?php echo number_format((float)$invoiceStats['total_credit'],2); ?></div><small>الآجل المتبقي</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100 bg-primary text-white"><div class="card-body text-center"><div class="h3"><?php echo format_amount((float) $invoiceStats['total_revenue']); ?></div><small>إجمالي الفواتير</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100 bg-success text-white"><div class="card-body text-center"><div class="h3"><?php echo format_amount((float) ($invoiceStats['total_cash'] + $paymentStats['extra_cash_collections'])); ?></div><small>إجمالي الكاش المقبوض</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100 bg-info text-white"><div class="card-body text-center"><div class="h3"><?php echo format_amount((float) ($invoiceStats['total_network'] + $paymentStats['extra_network_collections'])); ?></div><small>إجمالي الشبكة المقبوض</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100 bg-warning text-dark"><div class="card-body text-center"><div class="h3"><?php echo format_amount((float) $invoiceStats['total_credit']); ?></div><small>الآجل المتبقي</small></div></div></div>
     </div>
 
     <div class="row mb-4">
-        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 text-danger"><?php echo number_format((float)$expenseStats['total_expenses'],2); ?></div><small>المصروفات</small></div></div></div>
-        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 text-warning"><?php echo number_format((float)$commissionStats['total_commissions'],2); ?></div><small>العمولات المحتسبة</small></div></div></div>
-        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 <?php echo $profitPreview >= 0 ? 'text-success' : 'text-danger'; ?>"><?php echo number_format($profitPreview,2); ?></div><small>صافي تشغيلي مبدئي</small></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 text-danger"><?php echo format_amount((float) $expenseStats['total_expenses']); ?></div><small>المصروفات</small></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 text-warning"><?php echo format_amount((float) $commissionStats['total_commissions']); ?></div><small>العمولات المحتسبة</small></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 <?php echo $profitPreview >= 0 ? 'text-success' : 'text-danger'; ?>"><?php echo format_amount((float) $profitPreview); ?></div><small>صافي تشغيلي مبدئي</small></div></div></div>
     </div>
 
     <div class="card">
@@ -206,7 +206,7 @@ render_report_print_footer(true, ['compact' => true, 'show_toolbar' => false]);
         <div class="card-body">
             <?php if ($invoices): ?>
             <div class="table-responsive"><table class="table table-hover"><thead><tr><th>رقم الفاتورة</th><th>التاريخ</th><th>العميل</th><th>السيارة</th><th>كاش</th><th>شبكة</th><th>آجل</th><th>الإجمالي</th></tr></thead><tbody>
-            <?php foreach ($invoices as $invoice): ?><tr><td><?php echo htmlspecialchars($invoice['invoice_number']); ?></td><td><?php echo date('Y-m-d H:i', strtotime($invoice['invoice_date'])); ?></td><td><?php echo htmlspecialchars($invoice['customer_name'] ?: '-'); ?></td><td><?php echo htmlspecialchars($invoice['plate_number'] ?: '-'); ?></td><td><?php echo number_format((float)$invoice['cash_paid'],2); ?></td><td><?php echo number_format((float)$invoice['network_paid'],2); ?></td><td class="text-danger"><?php echo number_format((float)$invoice['remaining_credit'],2); ?></td><td class="fw-bold"><?php echo number_format((float)$invoice['total_amount'],2); ?></td></tr><?php endforeach; ?>
+            <?php foreach ($invoices as $invoice): ?><tr><td><?php echo htmlspecialchars($invoice['invoice_number']); ?></td><td><?php echo date('Y-m-d H:i', strtotime($invoice['invoice_date'])); ?></td><td><?php echo htmlspecialchars($invoice['customer_name'] ?: '-'); ?></td><td><?php echo htmlspecialchars($invoice['plate_number'] ?: '-'); ?></td><td><?php echo format_amount((float) $invoice['cash_paid']); ?></td><td><?php echo format_amount((float) $invoice['network_paid']); ?></td><td class="text-danger"><?php echo format_amount((float) $invoice['remaining_credit']); ?></td><td class="fw-bold"><?php echo format_amount((float) $invoice['total_amount']); ?></td></tr><?php endforeach; ?>
             </tbody></table></div>
             <?php else: ?><div class="text-center text-muted py-4">لا توجد فواتير في هذه الفترة.</div><?php endif; ?>
         </div>

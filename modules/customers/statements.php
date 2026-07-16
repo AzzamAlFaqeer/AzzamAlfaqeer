@@ -257,9 +257,9 @@ if ($isPrintMode) {
         ?>
         <div class="report-doc__stats">
             <?php
-            render_report_stat($type === 'customer' ? 'إجمالي الخدمات' : 'إجمالي المشتريات', number_format((float) ($summary['total_amount'] ?? 0), 2) . ' ر.س', 'القيمة الإجمالية خلال النطاق المحدد', false, 'report-doc');
-            render_report_stat('إجمالي المسدد', number_format((float) ($summary['total_paid'] ?? 0), 2) . ' ر.س', 'الدفعات المسجلة فعليًا', false, 'report-doc');
-            render_report_stat('الرصيد المتبقي', number_format((float) ($summary['total_remaining'] ?? 0), 2) . ' ر.س', (float) ($summary['total_remaining'] ?? 0) > 0 ? 'يتطلب متابعة أو تحصيل' : 'لا يوجد رصيد مفتوح', (float) ($summary['total_remaining'] ?? 0) > 0, 'report-doc');
+            render_report_stat($type === 'customer' ? 'إجمالي الخدمات' : 'إجمالي المشتريات', format_amount((float) ($summary['total_amount'] ?? 0)), 'القيمة الإجمالية خلال النطاق المحدد', false, 'report-doc');
+            render_report_stat('إجمالي المسدد', format_amount((float) ($summary['total_paid'] ?? 0)), 'الدفعات المسجلة فعليًا', false, 'report-doc');
+            render_report_stat('الرصيد المتبقي', format_amount((float) ($summary['total_remaining'] ?? 0)), (float) ($summary['total_remaining'] ?? 0) > 0 ? 'يتطلب متابعة أو تحصيل' : 'لا يوجد رصيد مفتوح', (float) ($summary['total_remaining'] ?? 0) > 0, 'report-doc');
             render_report_stat('عدد الحركات', (string) (int) $entriesCount, 'فواتير ودفعات ضمن التقرير', false, 'report-doc');
             ?>
         </div>
@@ -293,18 +293,18 @@ if ($isPrintMode) {
                                     <td><?php echo report_print_escape($row['plate_number']); ?></td>
                                     <td><?php echo report_print_escape($row['car_type']); ?></td>
                                     <td><?php echo report_print_escape($row['service_name']); ?></td>
-                                    <td><?php echo number_format((float) $row['service_price'], 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $row['service_price']); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
                         <tfoot>
                             <tr>
                                 <th colspan="6">إجمالي الخدمات الظاهرة</th>
-                                <td><?php echo number_format((float) $serviceTotals['services_total'], 2); ?> ر.س</td>
+                                <td><?php echo format_amount((float) $serviceTotals['services_total']); ?></td>
                             </tr>
                             <tr>
                                 <th colspan="6">إجمالي الرصيد المتبقي</th>
-                                <td class="is-danger"><?php echo number_format((float) $serviceTotals['remaining_total'], 2); ?> ر.س</td>
+                                <td class="is-danger"><?php echo format_amount((float) $serviceTotals['remaining_total']); ?></td>
                             </tr>
                         </tfoot>
                     </table>
@@ -341,9 +341,9 @@ if ($isPrintMode) {
                                 <td><?php echo report_print_escape($entry['entry_date']); ?></td>
                                 <td><?php echo report_print_escape($entry['reference_no']); ?></td>
                                 <td><?php echo report_print_escape($entry['notes'] ?: '-'); ?></td>
-                                <td><?php echo number_format((float) $entry['debit_amount'], 2); ?> ر.س</td>
-                                <td><?php echo number_format((float) $entry['credit_amount'], 2); ?> ر.س</td>
-                                <td class="<?php echo $remaining > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo number_format($remaining, 2); ?> ر.س</td>
+                                <td><?php echo format_amount((float) $entry['debit_amount']); ?></td>
+                                <td><?php echo format_amount((float) $entry['credit_amount']); ?></td>
+                                <td class="<?php echo $remaining > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo format_amount($remaining); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -635,17 +635,17 @@ if ($isPrintMode) {
         <section class="prof-grid">
             <div class="prof-stat">
                 <div class="prof-stat__label"><?php echo $type === 'customer' ? 'إجمالي الخدمات' : 'إجمالي المشتريات'; ?></div>
-                <div class="prof-stat__value"><?php echo number_format((float) ($summary['total_amount'] ?? 0), 2); ?> ر.س</div>
+                <div class="prof-stat__value"><?php echo format_amount((float) ($summary['total_amount'] ?? 0)); ?></div>
                 <div class="prof-stat__sub">القيمة الإجمالية خلال النطاق المحدد</div>
             </div>
             <div class="prof-stat">
                 <div class="prof-stat__label">إجمالي المسدد</div>
-                <div class="prof-stat__value"><?php echo number_format((float) ($summary['total_paid'] ?? 0), 2); ?> ر.س</div>
+                <div class="prof-stat__value"><?php echo format_amount((float) ($summary['total_paid'] ?? 0)); ?></div>
                 <div class="prof-stat__sub">الدفعات المسجلة فعليًا</div>
             </div>
             <div class="prof-stat">
                 <div class="prof-stat__label">الرصيد المتبقي</div>
-                <div class="prof-stat__value prof-stat__value--danger"><?php echo number_format((float) ($summary['total_remaining'] ?? 0), 2); ?> ر.س</div>
+                <div class="prof-stat__value prof-stat__value--danger"><?php echo format_amount((float) ($summary['total_remaining'] ?? 0)); ?></div>
                 <div class="prof-stat__sub"><?php echo (float) ($summary['total_remaining'] ?? 0) > 0 ? 'يتطلب متابعة أو تحصيل' : 'لا يوجد رصيد مفتوح'; ?></div>
             </div>
             <div class="prof-stat">
@@ -684,18 +684,18 @@ if ($isPrintMode) {
                                         <td><?php echo htmlspecialchars($row['plate_number']); ?></td>
                                         <td><?php echo htmlspecialchars($row['car_type']); ?></td>
                                         <td><?php echo htmlspecialchars($row['service_name']); ?></td>
-                                        <td><?php echo number_format((float) $row['service_price'], 2); ?> ر.س</td>
+                                        <td><?php echo format_amount((float) $row['service_price']); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
                             <tfoot>
                                 <tr>
                                     <th colspan="6">إجمالي الخدمات الظاهرة</th>
-                                    <td><?php echo number_format((float) $serviceTotals['services_total'], 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $serviceTotals['services_total']); ?></td>
                                 </tr>
                                 <tr>
                                     <th colspan="6">إجمالي الرصيد المتبقي</th>
-                                    <td class="is-danger"><?php echo number_format((float) $serviceTotals['remaining_total'], 2); ?> ر.س</td>
+                                    <td class="is-danger"><?php echo format_amount((float) $serviceTotals['remaining_total']); ?></td>
                                 </tr>
                             </tfoot>
                         </table>
@@ -733,9 +733,9 @@ if ($isPrintMode) {
                                     <td><?php echo htmlspecialchars($entry['entry_date']); ?></td>
                                     <td><?php echo htmlspecialchars($entry['reference_no']); ?></td>
                                     <td><?php echo htmlspecialchars($entry['notes'] ?: '-'); ?></td>
-                                    <td><?php echo number_format((float) $entry['debit_amount'], 2); ?> ر.س</td>
-                                    <td><?php echo number_format((float) $entry['credit_amount'], 2); ?> ر.س</td>
-                                    <td class="<?php echo $remaining > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo number_format($remaining, 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $entry['debit_amount']); ?></td>
+                                    <td><?php echo format_amount((float) $entry['credit_amount']); ?></td>
+                                    <td class="<?php echo $remaining > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo format_amount($remaining); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -766,8 +766,8 @@ if ($isPrintMode) {
     <?php if (!empty($entity) && $summary): ?>
     <div class="row mb-4">
         <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><div class="text-muted mb-2"><?php echo $type === 'customer' ? 'العميل' : 'المورد'; ?></div><div class="h4 mb-0"><?php echo htmlspecialchars($entity['name']); ?></div></div></div></div>
-        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><div class="text-muted mb-2"><?php echo $type === 'customer' ? 'إجمالي الخدمات' : 'إجمالي المشتريات'; ?></div><div class="h4 mb-0"><?php echo number_format((float)$summary['total_amount'],2); ?> ر.س</div></div></div></div>
-        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><div class="text-muted mb-2">الرصيد المتبقي</div><div class="h4 mb-0 text-danger"><?php echo number_format((float)$summary['total_remaining'],2); ?> ر.س</div></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><div class="text-muted mb-2"><?php echo $type === 'customer' ? 'إجمالي الخدمات' : 'إجمالي المشتريات'; ?></div><div class="h4 mb-0"><?php echo format_amount((float)$summary['total_amount']); ?></div></div></div></div>
+        <div class="col-md-4 mb-3"><div class="card h-100"><div class="card-body"><div class="text-muted mb-2">الرصيد المتبقي</div><div class="h4 mb-0 text-danger"><?php echo format_amount((float)$summary['total_remaining']); ?></div></div></div></div>
     </div>
     <?php if ($type === 'customer' && (float) ($summary['total_remaining'] ?? 0) > 0): ?>
         <div class="mb-3">
@@ -805,18 +805,18 @@ if ($isPrintMode) {
                                     <td><?php echo htmlspecialchars($row['plate_number']); ?></td>
                                     <td><?php echo htmlspecialchars($row['car_type']); ?></td>
                                     <td><?php echo htmlspecialchars($row['service_name']); ?></td>
-                                    <td><?php echo number_format((float) $row['service_price'], 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $row['service_price']); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
                         <tfoot>
                             <tr>
                                 <th colspan="6" class="text-start">إجمالي الخدمات الظاهرة</th>
-                                <th><?php echo number_format((float) $serviceTotals['services_total'], 2); ?> ر.س</th>
+                                <th><?php echo format_amount((float) $serviceTotals['services_total']); ?></th>
                             </tr>
                             <tr>
                                 <th colspan="6" class="text-start">إجمالي الرصيد المتبقي</th>
-                                <th class="text-danger"><?php echo number_format((float) $serviceTotals['remaining_total'], 2); ?> ر.س</th>
+                                <th class="text-danger"><?php echo format_amount((float) $serviceTotals['remaining_total']); ?></th>
                             </tr>
                         </tfoot>
                     </table>
@@ -844,7 +844,7 @@ if ($isPrintMode) {
 
     <div class="card"><div class="card-header">حركة الحساب</div><div class="card-body">
         <?php if ($entries): ?><div class="table-responsive"><table class="table table-hover"><thead><tr><th>النوع</th><th>التاريخ</th><th>المرجع</th><th>الوصف</th><th>مدين</th><th>دائن / مدفوع</th><th>المتبقي</th></tr></thead><tbody>
-        <?php foreach ($entries as $entry): ?><tr><td><?php echo htmlspecialchars($entry['entry_type'] === 'payment' ? 'دفعة' : ($type === 'customer' ? 'فاتورة' : 'شراء')); ?></td><td><?php echo htmlspecialchars($entry['entry_date']); ?></td><td><?php echo htmlspecialchars($entry['reference_no']); ?></td><td><?php echo htmlspecialchars($entry['notes'] ?: '-'); ?></td><td><?php echo number_format((float)$entry['debit_amount'],2); ?> ر.س</td><td><?php echo number_format((float)$entry['credit_amount'],2); ?> ر.س</td><td class="text-danger"><?php echo number_format((float)($entry['remaining_amount'] ?? $entry['remaining_credit'] ?? 0),2); ?> ر.س</td></tr><?php endforeach; ?>
+        <?php foreach ($entries as $entry): ?><tr><td><?php echo htmlspecialchars($entry['entry_type'] === 'payment' ? 'دفعة' : ($type === 'customer' ? 'فاتورة' : 'شراء')); ?></td><td><?php echo htmlspecialchars($entry['entry_date']); ?></td><td><?php echo htmlspecialchars($entry['reference_no']); ?></td><td><?php echo htmlspecialchars($entry['notes'] ?: '-'); ?></td><td><?php echo format_amount((float)$entry['debit_amount']); ?></td><td><?php echo format_amount((float)$entry['credit_amount']); ?></td><td class="text-danger"><?php echo format_amount((float)($entry['remaining_amount'] ?? $entry['remaining_credit'] ?? 0)); ?></td></tr><?php endforeach; ?>
         </tbody></table></div>
         <?php if ($entriesCount > $entriesPerPage): ?>
             <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mt-3">

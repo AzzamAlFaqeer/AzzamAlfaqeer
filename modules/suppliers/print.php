@@ -98,9 +98,9 @@ ob_start();
 ?>
 <div class="report-doc__stats">
     <?php
-    render_report_stat('إجمالي المشتريات', number_format((float) $summary['total_purchases'], 2) . ' ر.س', 'فاتورة الشراء المتراكمة');
-    render_report_stat('إجمالي المدفوع', number_format((float) $summary['total_paid'], 2) . ' ر.س', 'إجمالي دفعات المورد');
-    render_report_stat('الرصيد المستحق', number_format((float) $summary['outstanding_amount'], 2) . ' ر.س', 'المتبقي الواجب سداده', (float) $summary['outstanding_amount'] > 0);
+    render_report_stat('إجمالي المشتريات', format_amount((float) $summary['total_purchases']), 'فاتورة الشراء المتراكمة');
+    render_report_stat('إجمالي المدفوع', format_amount((float) $summary['total_paid']), 'إجمالي دفعات المورد');
+    render_report_stat('الرصيد المستحق', format_amount((float) $summary['outstanding_amount']), 'المتبقي الواجب سداده', (float) $summary['outstanding_amount'] > 0);
     render_report_stat('عدد الحركات', (string) count($entries), 'مشتريات ودفعات مسجلة');
     ?>
 </div>
@@ -146,9 +146,9 @@ ob_start();
                         <td><?php echo report_print_escape($entry['entry_type'] === 'purchase' ? 'فاتورة شراء' : 'دفعة مورد'); ?></td>
                         <td><?php echo report_print_escape($entry['entry_date']); ?></td>
                         <td><?php echo report_print_escape($entry['reference_no']); ?></td>
-                        <td><?php echo number_format((float) $entry['debit_amount'], 2); ?> ر.س</td>
-                        <td><?php echo number_format((float) $entry['credit_amount'], 2); ?> ر.س</td>
-                        <td class="<?php echo (float) $entry['remaining_amount'] > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo number_format((float) $entry['remaining_amount'], 2); ?> ر.س</td>
+                        <td><?php echo format_amount((float) $entry['debit_amount']); ?></td>
+                        <td><?php echo format_amount((float) $entry['credit_amount']); ?></td>
+                        <td class="<?php echo (float) $entry['remaining_amount'] > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo format_amount((float) $entry['remaining_amount']); ?></td>
                         <td><?php echo report_print_escape($entry['notes'] ?: '-'); ?></td>
                     </tr>
                 <?php endforeach; ?>

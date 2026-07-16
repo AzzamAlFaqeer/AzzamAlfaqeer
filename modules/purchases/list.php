@@ -165,10 +165,10 @@ include '../../includes/header.php';
             <div class="card h-100"><div class="card-body"><div class="text-muted mb-2">إجمالي الفواتير</div><div class="h4 mb-0"><?php echo $totalRecords; ?></div></div></div>
         </div>
         <div class="col-md-4 mb-3">
-            <div class="card h-100"><div class="card-body"><div class="text-muted mb-2">إجمالي المشتريات</div><div class="h4 mb-0"><?php echo number_format((float) ($summary['total_amount'] ?? 0), 2); ?> ر.س</div></div></div>
+            <div class="card h-100"><div class="card-body"><div class="text-muted mb-2">إجمالي المشتريات</div><div class="h4 mb-0"><?php echo format_amount((float) ($summary['total_amount'] ?? 0)); ?></div></div></div>
         </div>
         <div class="col-md-4 mb-3">
-            <div class="card h-100"><div class="card-body"><div class="text-muted mb-2">المتبقي</div><div class="h4 mb-0 text-danger"><?php echo number_format((float) ($summary['total_remaining'] ?? 0), 2); ?> ر.س</div></div></div>
+            <div class="card h-100"><div class="card-body"><div class="text-muted mb-2">المتبقي</div><div class="h4 mb-0 text-danger"><?php echo format_amount((float) ($summary['total_remaining'] ?? 0)); ?></div></div></div>
         </div>
     </div>
 
@@ -247,9 +247,9 @@ include '../../includes/header.php';
                                     <td><?php echo htmlspecialchars($purchase['supplier_name'] ?: '-'); ?></td>
                                     <td><?php echo htmlspecialchars($purchase['purchase_date']); ?></td>
                                     <td><span class="badge bg-secondary"><?php echo (int) $purchase['items_count']; ?></span></td>
-                                    <td><?php echo number_format((float) $purchase['total_amount'], 2); ?> ر.س</td>
-                                    <td><?php echo number_format((float) $purchase['cash_paid'] + (float) $purchase['network_paid'], 2); ?> ر.س</td>
-                                    <td class="<?php echo (float) $purchase['remaining_amount'] > 0 ? 'text-danger fw-bold' : 'text-success fw-bold'; ?>"><?php echo number_format((float) $purchase['remaining_amount'], 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $purchase['total_amount']); ?></td>
+                                    <td><?php echo format_amount((float) $purchase['cash_paid'] + (float) $purchase['network_paid']); ?></td>
+                                    <td class="<?php echo (float) $purchase['remaining_amount'] > 0 ? 'text-danger fw-bold' : 'text-success fw-bold'; ?>"><?php echo format_amount((float) $purchase['remaining_amount']); ?></td>
                                     <td>
                                         <?php if (!empty($purchase['paper_invoice_pdf'])): ?>
                                             <a href="/car_detailing_system/<?php echo htmlspecialchars($purchase['paper_invoice_pdf']); ?>" target="_blank" class="btn btn-sm btn-outline-primary">PDF</a>

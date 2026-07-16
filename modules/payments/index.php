@@ -143,7 +143,7 @@ include '../../includes/header.php';
                 <div class="card-body">
                     <div class="text-muted mb-2">سندات القبض النشطة</div>
                     <div class="fs-3 fw-bold"><?php echo (int) ($receiptStats['active_count'] ?? 0); ?></div>
-                    <div class="small text-success mt-2"><?php echo number_format((float) ($receiptStats['active_total'] ?? 0), 2); ?> ر.س</div>
+                    <div class="small text-success mt-2"><?php echo format_amount((float) ($receiptStats['active_total'] ?? 0)); ?></div>
                 </div>
             </div>
         </div>
@@ -152,7 +152,7 @@ include '../../includes/header.php';
                 <div class="card-body">
                     <div class="text-muted mb-2">سندات الصرف النشطة</div>
                     <div class="fs-3 fw-bold"><?php echo (int) ($paymentStats['active_count'] ?? 0); ?></div>
-                    <div class="small text-danger mt-2"><?php echo number_format((float) ($paymentStats['active_total'] ?? 0), 2); ?> ر.س</div>
+                    <div class="small text-danger mt-2"><?php echo format_amount((float) ($paymentStats['active_total'] ?? 0)); ?></div>
                 </div>
             </div>
         </div>
@@ -248,7 +248,7 @@ include '../../includes/header.php';
                                     <td><?php echo htmlspecialchars($receipt['received_from_name']); ?></td>
                                     <td><?php echo htmlspecialchars($receipt['account_code'] . ' - ' . $receipt['account_name']); ?></td>
                                     <td><?php echo htmlspecialchars(get_status_name($receipt['payment_method'])); ?></td>
-                                    <td><?php echo number_format((float) $receipt['amount'], 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $receipt['amount']); ?></td>
                                     <td><?php if ((int) ($receipt['is_void'] ?? 0) === 1): ?><span class="badge bg-danger">معكوس</span><div class="small text-muted mt-1"><?php echo htmlspecialchars($receipt['voided_at'] ?: '-'); ?></div><?php else: ?><span class="badge bg-success">نشط</span><?php endif; ?></td>
                                     <td>
                                         <div class="btn-group">
@@ -301,7 +301,7 @@ include '../../includes/header.php';
                                     <td><?php echo htmlspecialchars($payment['paid_to_name']); ?></td>
                                     <td><?php echo htmlspecialchars($payment['account_code'] . ' - ' . $payment['account_name']); ?></td>
                                     <td><?php echo htmlspecialchars(get_status_name($payment['payment_method'])); ?></td>
-                                    <td><?php echo number_format((float) $payment['amount'], 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $payment['amount']); ?></td>
                                     <td><?php if ((int) ($payment['is_void'] ?? 0) === 1): ?><span class="badge bg-danger">معكوس</span><div class="small text-muted mt-1"><?php echo htmlspecialchars($payment['voided_at'] ?: '-'); ?></div><?php else: ?><span class="badge bg-success">نشط</span><?php endif; ?></td>
                                     <td>
                                         <div class="btn-group">

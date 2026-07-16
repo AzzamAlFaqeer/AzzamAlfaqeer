@@ -286,15 +286,15 @@ if ($isPrintMode) {
             <div class="report-pro__hero-side">
                 <div class="report-pro__side-card"><div class="report-pro__side-label">الفترة</div><div class="report-pro__side-value" style="font-size:16px;"><?php echo htmlspecialchars($dateFrom . ' - ' . $dateTo); ?></div></div>
                 <div class="report-pro__side-card"><div class="report-pro__side-label">عدد القيود</div><div class="report-pro__side-value"><?php echo $totalEntries; ?></div></div>
-                <div class="report-pro__side-card"><div class="report-pro__side-label">إجمالي الحركة</div><div class="report-pro__side-value" style="font-size:16px;"><?php echo number_format($totalDebitAll, 2); ?> ر.س</div></div>
+                <div class="report-pro__side-card"><div class="report-pro__side-label">إجمالي الحركة</div><div class="report-pro__side-value" style="font-size:16px;"><?php echo format_amount($totalDebitAll); ?></div></div>
             </div>
         </div>
     </section>
 
     <section class="report-pro__stats">
         <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي القيود</div><div class="report-pro__stat-value"><?php echo $totalEntries; ?></div></div>
-        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي المدين</div><div class="report-pro__stat-value"><?php echo number_format($totalDebitAll, 2); ?> ر.س</div></div>
-        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي الدائن</div><div class="report-pro__stat-value"><?php echo number_format($totalCreditAll, 2); ?> ر.س</div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي المدين</div><div class="report-pro__stat-value"><?php echo format_amount($totalDebitAll); ?></div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي الدائن</div><div class="report-pro__stat-value"><?php echo format_amount($totalCreditAll); ?></div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">فلتر النوع</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars($referenceType !== '' ? journal_type_label($referenceType) : 'كل القيود'); ?></div></div>
     </section>
 
@@ -324,12 +324,12 @@ if ($isPrintMode) {
                                 <tr>
                                     <td><?php echo htmlspecialchars(journal_account_label((string) $line['account_code'], (string) $line['account_name'])); ?></td>
                                     <td><?php echo htmlspecialchars(journal_line_description($entry, $line)); ?></td>
-                                    <td><?php echo number_format((float) $line['debit'], 2); ?> ر.س</td>
-                                    <td><?php echo number_format((float) $line['credit'], 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $line['debit']); ?></td>
+                                    <td><?php echo format_amount((float) $line['credit']); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
-                        <tfoot><tr><th colspan="2">إجمالي القيد</th><td><?php echo number_format((float) $entry['total_debit'], 2); ?> ر.س</td><td><?php echo number_format((float) $entry['total_credit'], 2); ?> ر.س</td></tr></tfoot>
+                        <tfoot><tr><th colspan="2">إجمالي القيد</th><td><?php echo format_amount((float) $entry['total_debit']); ?></td><td><?php echo format_amount((float) $entry['total_credit']); ?></td></tr></tfoot>
                     </table>
                 </div>
             </section>
@@ -354,8 +354,8 @@ if ($isPrintMode) {
                                 <div><?php echo htmlspecialchars(journal_entry_description($entry)); ?></div>
                             </div>
                             <div class="text-start">
-                                <div><strong>إجمالي مدين:</strong> <?php echo number_format((float) $entry['total_debit'], 2); ?> ر.س</div>
-                                <div><strong>إجمالي دائن:</strong> <?php echo number_format((float) $entry['total_credit'], 2); ?> ر.س</div>
+                                <div><strong>إجمالي مدين:</strong> <?php echo format_amount((float) $entry['total_debit']); ?></div>
+                                <div><strong>إجمالي دائن:</strong> <?php echo format_amount((float) $entry['total_credit']); ?></div>
                                 <div class="small text-muted">بواسطة: <?php echo htmlspecialchars((string) ($entry['created_by_name'] ?: '-')); ?></div>
                             </div>
                         </div>
@@ -374,8 +374,8 @@ if ($isPrintMode) {
                                         <tr>
                                             <td><?php echo htmlspecialchars(journal_account_label((string) $line['account_code'], (string) $line['account_name'])); ?></td>
                                             <td><?php echo htmlspecialchars(journal_line_description($entry, $line)); ?></td>
-                                            <td><?php echo number_format((float) $line['debit'], 2); ?> ر.س</td>
-                                            <td><?php echo number_format((float) $line['credit'], 2); ?> ر.س</td>
+                                            <td><?php echo format_amount((float) $line['debit']); ?></td>
+                                            <td><?php echo format_amount((float) $line['credit']); ?></td>
                                         </tr>
                                     <?php endforeach; ?>
                                 </tbody>

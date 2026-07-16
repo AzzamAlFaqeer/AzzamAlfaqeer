@@ -35,6 +35,8 @@ function institution_available_setting_columns(PDO $pdo): array
         'allow_open_periods',
         'require_period_closure',
         'require_employee_for_invoice',
+        'currency_code',
+        'currency_symbol',
     ];
 
     $available = [];
@@ -194,6 +196,8 @@ $settings = [
     'allow_open_periods' => 0,
     'require_period_closure' => 1,
     'require_employee_for_invoice' => 0,
+    'currency_code' => 'SAR',
+    'currency_symbol' => 'ر.س',
 ];
 $availableColumns = $settingsTableExists ? institution_available_setting_columns($pdo) : [];
 
@@ -241,6 +245,8 @@ try {
                 'allow_open_periods' => 0,
                 'require_period_closure' => 1,
                 'require_employee_for_invoice' => 0,
+                'currency_code' => 'SAR',
+                'currency_symbol' => 'ر.س',
             ];
 
             foreach ($initialValues as $column => $defaultValue) {
@@ -345,6 +351,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'require_period_closure' => $requirePeriodClosure,
             'require_employee_for_invoice' => $requireEmployeeForInvoice,
             'logo_path' => $logoPath,
+            'currency_code' => trim((string) ($_POST['currency_code'] ?? 'SAR')),
+            'currency_symbol' => trim((string) ($_POST['currency_symbol'] ?? 'ر.س')),
         ];
 
         $assignments = [];
@@ -400,6 +408,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $settings['require_period_closure'] = $requirePeriodClosure;
         $settings['require_employee_for_invoice'] = $requireEmployeeForInvoice;
         $settings['logo_path'] = $logoPath;
+        $settings['currency_code'] = trim((string) ($_POST['currency_code'] ?? 'SAR'));
+        $settings['currency_symbol'] = trim((string) ($_POST['currency_symbol'] ?? 'ر.س'));
     }
 }
 
@@ -456,6 +466,27 @@ include '../../includes/header.php';
                             <div class="col-md-3">
                                 <label class="form-label"><?= institution_text('\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0636\u0631\u064a\u0628\u064a') ?></label>
                                 <input type="text" class="form-control" name="tax_number" value="<?= htmlspecialchars($settings['tax_number'] ?? '') ?>" dir="ltr">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label"><i class="bi bi-currency-exchange me-1"></i> رمز العملة</label>
+                                <select class="form-select" name="currency_code">
+                                    <option value="SAR" <?= ($settings['currency_code'] ?? 'SAR') === 'SAR' ? 'selected' : '' ?>>SAR - ريال سعودي</option>
+                                    <option value="AED" <?= ($settings['currency_code'] ?? '') === 'AED' ? 'selected' : '' ?>>AED - درهم إماراتي</option>
+                                    <option value="EGP" <?= ($settings['currency_code'] ?? '') === 'EGP' ? 'selected' : '' ?>>EGP - جنيه مصري</option>
+                                    <option value="USD" <?= ($settings['currency_code'] ?? '') === 'USD' ? 'selected' : '' ?>>USD - دولار أمريكي</option>
+                                    <option value="EUR" <?= ($settings['currency_code'] ?? '') === 'EUR' ? 'selected' : '' ?>>EUR - يورو</option>
+                                    <option value="GBP" <?= ($settings['currency_code'] ?? '') === 'GBP' ? 'selected' : '' ?>>GBP - جنيه إسترليني</option>
+                                    <option value="BHD" <?= ($settings['currency_code'] ?? '') === 'BHD' ? 'selected' : '' ?>>BHD - دينار بحريني</option>
+                                    <option value="KWD" <?= ($settings['currency_code'] ?? '') === 'KWD' ? 'selected' : '' ?>>KWD - دينار كويتي</option>
+                                    <option value="QAR" <?= ($settings['currency_code'] ?? '') === 'QAR' ? 'selected' : '' ?>>QAR - ريال قطري</option>
+                                    <option value="OMR" <?= ($settings['currency_code'] ?? '') === 'OMR' ? 'selected' : '' ?>>OMR - ريال عماني</option>
+                                </select>
+                                <div class="form-text">اختر العملة الأساسية للنظام</div>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label"><i class="bi bi-symbol me-1"></i> رمز العملة المحلي</label>
+                                <input type="text" class="form-control" name="currency_symbol" value="<?= htmlspecialchars($settings['currency_symbol'] ?? 'ر.س') ?>" placeholder="ر.س" maxlength="10" style="max-width: 120px;">
+                                <div class="form-text">الرمز الذي يظهر بجانب المبالغ (مثال: ر.س، د.إ، $)</div>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label"><?= institution_text('\u0646\u0648\u0639 \u0627\u0644\u0641\u062a\u0631\u0629 \u0627\u0644\u0645\u062d\u0627\u0633\u0628\u064a\u0629') ?></label>

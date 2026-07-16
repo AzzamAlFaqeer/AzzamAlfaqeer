@@ -163,15 +163,15 @@ if ($isPrintMode) {
                 <div class="report-pro__side-card"><div class="report-pro__side-label">من شهر</div><div class="report-pro__side-value" style="font-size:16px;"><?= htmlspecialchars($fromMonth) ?></div></div>
                 <div class="report-pro__side-card"><div class="report-pro__side-label">إلى شهر</div><div class="report-pro__side-value" style="font-size:16px;"><?= htmlspecialchars($toMonth) ?></div></div>
                 <div class="report-pro__side-card"><div class="report-pro__side-label">عدد الموظفين</div><div class="report-pro__side-value"><?= (int) $totals['employees_count'] ?></div></div>
-                <div class="report-pro__side-card"><div class="report-pro__side-label">إجمالي المدفوع</div><div class="report-pro__side-value" style="font-size:16px;"><?= number_format($totals['actual_paid_amount'], 2) ?> ر.س</div></div>
+                <div class="report-pro__side-card"><div class="report-pro__side-label">إجمالي المدفوع</div><div class="report-pro__side-value" style="font-size:16px;"><?= format_amount((float) $totals['actual_paid_amount']) ?></div></div>
             </div>
         </div>
     </section>
     <section class="report-pro__stats">
-        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي المستحق</div><div class="report-pro__stat-value"><?= number_format($totals['gross_amount'], 2) ?> ر.س</div></div>
-        <div class="report-pro__stat"><div class="report-pro__stat-label">خصم السلف</div><div class="report-pro__stat-value report-pro__stat-value--danger"><?= number_format($totals['advances_deducted'], 2) ?> ر.س</div></div>
-        <div class="report-pro__stat"><div class="report-pro__stat-label">خصم الغرامات</div><div class="report-pro__stat-value report-pro__stat-value--danger"><?= number_format($totals['penalties_deducted'], 2) ?> ر.س</div></div>
-        <div class="report-pro__stat"><div class="report-pro__stat-label">المتبقي غير المسلم</div><div class="report-pro__stat-value"><?= number_format($totals['remaining_amount'], 2) ?> ر.س</div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي المستحق</div><div class="report-pro__stat-value"><?= format_amount((float) $totals['gross_amount']) ?></div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">خصم السلف</div><div class="report-pro__stat-value report-pro__stat-value--danger"><?= format_amount((float) $totals['advances_deducted']) ?></div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">خصم الغرامات</div><div class="report-pro__stat-value report-pro__stat-value--danger"><?= format_amount((float) $totals['penalties_deducted']) ?></div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">المتبقي غير المسلم</div><div class="report-pro__stat-value"><?= format_amount((float) $totals['remaining_amount']) ?></div></div>
     </section>
 
     <section class="report-pro__section">
@@ -188,11 +188,11 @@ if ($isPrintMode) {
                                 <td><?= (int) $row['payments_count'] ?></td>
                                 <td><?= htmlspecialchars($row['first_month']) ?></td>
                                 <td><?= htmlspecialchars($row['last_month']) ?></td>
-                                <td><?= number_format((float) $row['gross_amount'], 2) ?> ر.س</td>
-                                <td><?= number_format((float) $row['advances_deducted'], 2) ?> ر.س</td>
-                                <td><?= number_format((float) $row['penalties_deducted'], 2) ?> ر.س</td>
-                                <td><?= number_format((float) $row['actual_paid_amount'], 2) ?> ر.س</td>
-                                <td><?= number_format((float) $row['remaining_amount'], 2) ?> ر.س</td>
+                                <td><?= format_amount((float) $row['gross_amount']) ?></td>
+                                <td><?= format_amount((float) $row['advances_deducted']) ?></td>
+                                <td><?= format_amount((float) $row['penalties_deducted']) ?></td>
+                                <td><?= format_amount((float) $row['actual_paid_amount']) ?></td>
+                                <td><?= format_amount((float) $row['remaining_amount']) ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -236,9 +236,9 @@ if ($isPrintMode) {
     </div>
 
     <div class="row mb-4">
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h3"><?= number_format($totals['actual_paid_amount'], 2) ?></div><small>إجمالي المدفوع فعليًا</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h3 text-primary"><?= number_format($totals['gross_amount'], 2) ?></div><small>إجمالي المستحق</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h3 text-danger"><?= number_format($totals['advances_deducted'] + $totals['penalties_deducted'], 2) ?></div><small>إجمالي الخصومات</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h3"><?= format_amount((float) $totals['actual_paid_amount']) ?></div><small>إجمالي المدفوع فعليًا</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h3 text-primary"><?= format_amount((float) $totals['gross_amount']) ?></div><small>إجمالي المستحق</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h3 text-danger"><?= format_amount((float) ($totals['advances_deducted'] + $totals['penalties_deducted'])) ?></div><small>إجمالي الخصومات</small></div></div></div>
         <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h3"><?= (int) $totals['employees_count'] ?></div><small>عدد الموظفين في التقرير</small></div></div></div>
     </div>
 
@@ -273,11 +273,11 @@ if ($isPrintMode) {
                                     <td><?= (int) $row['payments_count'] ?></td>
                                     <td><?= htmlspecialchars($row['first_month']) ?></td>
                                     <td><?= htmlspecialchars($row['last_month']) ?></td>
-                                    <td><?= number_format((float) $row['gross_amount'], 2) ?> ر.س</td>
-                                    <td class="text-danger"><?= number_format((float) $row['advances_deducted'], 2) ?> ر.س</td>
-                                    <td class="text-danger"><?= number_format((float) $row['penalties_deducted'], 2) ?> ر.س</td>
-                                    <td class="text-success fw-bold"><?= number_format((float) $row['actual_paid_amount'], 2) ?> ر.س</td>
-                                    <td><?= number_format((float) $row['remaining_amount'], 2) ?> ر.س</td>
+                                    <td><?= format_amount((float) $row['gross_amount']) ?></td>
+                                    <td class="text-danger"><?= format_amount((float) $row['advances_deducted']) ?></td>
+                                    <td class="text-danger"><?= format_amount((float) $row['penalties_deducted']) ?></td>
+                                    <td class="text-success fw-bold"><?= format_amount((float) $row['actual_paid_amount']) ?></td>
+                                    <td><?= format_amount((float) $row['remaining_amount']) ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -322,11 +322,11 @@ if ($isPrintMode) {
                                     <td><strong><?= htmlspecialchars($row['payroll_month']) ?></strong></td>
                                     <td><?= htmlspecialchars($row['period_start']) ?></td>
                                     <td><?= htmlspecialchars($row['period_end']) ?></td>
-                                    <td><?= number_format((float) $row['gross_amount'], 2) ?> ر.س</td>
-                                    <td class="text-danger"><?= number_format((float) $row['advances_deducted'], 2) ?> ر.س</td>
-                                    <td class="text-danger"><?= number_format((float) $row['penalties_deducted'], 2) ?> ر.س</td>
-                                    <td class="text-success fw-bold"><?= number_format((float) $row['actual_paid_amount'], 2) ?> ر.س</td>
-                                    <td><?= number_format((float) $row['remaining_amount'], 2) ?> ر.س</td>
+                                    <td><?= format_amount((float) $row['gross_amount']) ?></td>
+                                    <td class="text-danger"><?= format_amount((float) $row['advances_deducted']) ?></td>
+                                    <td class="text-danger"><?= format_amount((float) $row['penalties_deducted']) ?></td>
+                                    <td class="text-success fw-bold"><?= format_amount((float) $row['actual_paid_amount']) ?></td>
+                                    <td><?= format_amount((float) $row['remaining_amount']) ?></td>
                                     <td><?= htmlspecialchars(get_status_name($row['payment_method'])) ?></td>
                                     <td><?= htmlspecialchars($row['created_at']) ?></td>
                                 </tr>

@@ -104,13 +104,13 @@ if ($isPrintMode) {
             <div class="card h-100"><div class="card-body"><div class="text-muted">عدد الأصول</div><div class="h3 mb-0"><?php echo (int) ($summary['total_assets'] ?? 0); ?></div></div></div>
         </div>
         <div class="col-md-3">
-            <div class="card h-100"><div class="card-body"><div class="text-muted">إجمالي التكلفة</div><div class="h3 mb-0"><?php echo number_format((float) ($summary['purchase_cost'] ?? 0), 2); ?></div></div></div>
+            <div class="card h-100"><div class="card-body"><div class="text-muted">إجمالي التكلفة</div><div class="h3 mb-0"><?php echo format_amount((float) ($summary['purchase_cost'] ?? 0)); ?></div></div></div>
         </div>
         <div class="col-md-3">
-            <div class="card h-100"><div class="card-body"><div class="text-muted">مجمع الإهلاك</div><div class="h3 mb-0"><?php echo number_format((float) ($summary['accumulated_depreciation'] ?? 0), 2); ?></div></div></div>
+            <div class="card h-100"><div class="card-body"><div class="text-muted">مجمع الإهلاك</div><div class="h3 mb-0"><?php echo format_amount((float) ($summary['accumulated_depreciation'] ?? 0)); ?></div></div></div>
         </div>
         <div class="col-md-3">
-            <div class="card h-100"><div class="card-body"><div class="text-muted">الرصيد الدفتري</div><div class="h3 mb-0"><?php echo number_format((float) ($summary['net_book_value'] ?? 0), 2); ?></div></div></div>
+            <div class="card h-100"><div class="card-body"><div class="text-muted">الرصيد الدفتري</div><div class="h3 mb-0"><?php echo format_amount((float) ($summary['net_book_value'] ?? 0)); ?></div></div></div>
         </div>
     </div>
 
@@ -137,9 +137,9 @@ if ($isPrintMode) {
                                     <td><?php echo htmlspecialchars((string) $asset['asset_code']); ?></td>
                                     <td><?php echo htmlspecialchars((string) $asset['asset_name']); ?></td>
                                     <td><?php echo htmlspecialchars((string) ($asset['category_name'] ?? '-')); ?></td>
-                                    <td><?php echo number_format((float) $asset['purchase_cost'], 2); ?></td>
-                                    <td><?php echo number_format((float) $asset['accumulated_depreciation'], 2); ?></td>
-                                    <td><?php echo number_format((float) $asset['net_book_value'], 2); ?></td>
+                                    <td><?php echo format_amount((float) $asset['purchase_cost']); ?></td>
+                                    <td><?php echo format_amount((float) $asset['accumulated_depreciation']); ?></td>
+                                    <td><?php echo format_amount((float) $asset['net_book_value']); ?></td>
                                     <td><?php echo htmlspecialchars((string) ($asset['custodian_name'] ?? '-')); ?></td>
                                 </tr>
                             <?php endforeach; ?>

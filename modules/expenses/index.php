@@ -212,7 +212,7 @@ include '../../includes/header.php';
             <div class="card h-100">
                 <div class="card-body text-center">
                     <div class="text-muted mb-2">إجمالي المصروفات النشطة</div>
-                    <div class="h3 mb-0 text-danger"><?php echo number_format((float) $totals['total_amount'], 2); ?> ر.س</div>
+                    <div class="h3 mb-0 text-danger"><?php echo format_amount((float) $totals['total_amount']); ?></div>
                 </div>
             </div>
         </div>
@@ -220,7 +220,7 @@ include '../../includes/header.php';
             <div class="card h-100">
                 <div class="card-body text-center">
                     <div class="text-muted mb-2">مصروفات كاش</div>
-                    <div class="h3 mb-0 text-success"><?php echo number_format((float) $totals['cash_total'], 2); ?> ر.س</div>
+                    <div class="h3 mb-0 text-success"><?php echo format_amount((float) $totals['cash_total']); ?></div>
                 </div>
             </div>
         </div>
@@ -228,7 +228,7 @@ include '../../includes/header.php';
             <div class="card h-100">
                 <div class="card-body text-center">
                     <div class="text-muted mb-2">مصروفات شبكة</div>
-                    <div class="h3 mb-0 text-primary"><?php echo number_format((float) $totals['network_total'], 2); ?> ر.س</div>
+                    <div class="h3 mb-0 text-primary"><?php echo format_amount((float) $totals['network_total']); ?></div>
                 </div>
             </div>
         </div>
@@ -260,7 +260,7 @@ include '../../includes/header.php';
                                 <tr>
                                     <td><?php echo $counter++; ?></td>
                                     <td><?php echo htmlspecialchars($expense['category_name'] ?? 'غير محدد'); ?></td>
-                                    <td class="text-danger fw-bold"><?php echo number_format((float) $expense['amount'], 2); ?> ر.س</td>
+                                    <td class="text-danger fw-bold"><?php echo format_amount((float) $expense['amount']); ?></td>
                                     <td><?php echo htmlspecialchars($expense['expense_date']); ?></td>
                                     <td><?php echo $descriptionText === '' ? '-' : htmlspecialchars(mb_strlen($descriptionText) > 60 ? mb_substr($descriptionText, 0, 60) . '...' : $descriptionText); ?></td>
                                     <td>

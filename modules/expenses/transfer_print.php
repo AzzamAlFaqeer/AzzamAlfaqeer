@@ -56,7 +56,7 @@ render_report_print_header('سند توريد كاش إلى الشبكة', 'رق
     </section>
 
     <section class="report-pro__stats">
-        <div class="report-pro__stat"><div class="report-pro__stat-label">المبلغ</div><div class="report-pro__stat-value"><?php echo number_format((float) $transfer['amount'], 2); ?> ر.س</div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">المبلغ</div><div class="report-pro__stat-value"><?php echo format_amount((float) $transfer['amount']); ?></div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">الشخص المستلم</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars($transfer['received_by_name'] ?: '-'); ?></div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">أدخلها</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars($transfer['created_by_name'] ?: '-'); ?></div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">الحالة</div><div class="report-pro__stat-value <?php echo (int) ($transfer['is_void'] ?? 0) === 1 ? 'report-pro__stat-value--danger' : ''; ?>" style="font-size:18px;"><?php echo (int) ($transfer['is_void'] ?? 0) === 1 ? 'معكوس' : 'نشط'; ?></div></div>

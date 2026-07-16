@@ -135,30 +135,30 @@ render_report_print_header('تقرير الأرباح والخسائر', 'الف
     </div>
 
     <div class="cards">
-        <div class="cardx"><div class="lab">إجمالي الإيرادات</div><div class="val"><?php echo number_format($totalRevenue, 2); ?> ر.س</div></div>
-        <div class="cardx"><div class="lab">إجمالي المصروفات</div><div class="val"><?php echo number_format($totalExpenses, 2); ?> ر.س</div></div>
-        <div class="cardx"><div class="lab">صافي الربح / الخسارة</div><div class="val <?php echo $netProfit < 0 ? 'neg' : ''; ?>"><?php echo number_format($netProfit, 2); ?> ر.س</div></div>
-        <div class="cardx"><div class="lab">المحصل الفعلي</div><div class="val"><?php echo number_format($report['cash_collected'] + $report['network_collected'], 2); ?> ر.س</div></div>
+        <div class="cardx"><div class="lab">إجمالي الإيرادات</div><div class="val"><?php echo format_amount((float) $totalRevenue); ?></div></div>
+        <div class="cardx"><div class="lab">إجمالي المصروفات</div><div class="val"><?php echo format_amount((float) $totalExpenses); ?></div></div>
+        <div class="cardx"><div class="lab">صافي الربح / الخسارة</div><div class="val <?php echo $netProfit < 0 ? 'neg' : ''; ?>"><?php echo format_amount((float) $netProfit); ?></div></div>
+        <div class="cardx"><div class="lab">المحصل الفعلي</div><div class="val"><?php echo format_amount((float) ($report['cash_collected'] + $report['network_collected'])); ?></div></div>
     </div>
 
     <table>
         <thead><tr><th>البند</th><th>القيمة</th><th>التصنيف</th></tr></thead>
         <tbody>
-            <tr><td>إيرادات الخدمات</td><td><?php echo number_format($report['service_revenue'], 2); ?> ر.س</td><td>إيراد</td></tr>
-            <tr><td>إيرادات المنتجات</td><td><?php echo number_format($report['product_revenue'], 2); ?> ر.س</td><td>إيراد</td></tr>
-            <tr><td>تكلفة المواد</td><td><?php echo number_format($report['material_cost'], 2); ?> ر.س</td><td>مصروف</td></tr>
-            <tr><td>الرواتب والعمولات</td><td><?php echo number_format($report['payroll_cost'], 2); ?> ر.س</td><td>مصروف</td></tr>
-            <tr><td>المصروفات التشغيلية</td><td><?php echo number_format($report['operating_expenses'], 2); ?> ر.س</td><td>مصروف</td></tr>
-            <tr><td><strong>صافي الربح / الخسارة</strong></td><td class="<?php echo $netProfit < 0 ? 'neg' : ''; ?>"><strong><?php echo number_format($netProfit, 2); ?> ر.س</strong></td><td><?php echo $netProfit >= 0 ? 'ربح' : 'خسارة'; ?></td></tr>
+            <tr><td>إيرادات الخدمات</td><td><?php echo format_amount((float) $report['service_revenue']); ?></td><td>إيراد</td></tr>
+            <tr><td>إيرادات المنتجات</td><td><?php echo format_amount((float) $report['product_revenue']); ?></td><td>إيراد</td></tr>
+            <tr><td>تكلفة المواد</td><td><?php echo format_amount((float) $report['material_cost']); ?></td><td>مصروف</td></tr>
+            <tr><td>الرواتب والعمولات</td><td><?php echo format_amount((float) $report['payroll_cost']); ?></td><td>مصروف</td></tr>
+            <tr><td>المصروفات التشغيلية</td><td><?php echo format_amount((float) $report['operating_expenses']); ?></td><td>مصروف</td></tr>
+            <tr><td><strong>صافي الربح / الخسارة</strong></td><td class="<?php echo $netProfit < 0 ? 'neg' : ''; ?>"><strong><?php echo format_amount((float) $netProfit); ?></strong></td><td><?php echo $netProfit >= 0 ? 'ربح' : 'خسارة'; ?></td></tr>
         </tbody>
     </table>
 
     <table>
         <thead><tr><th>ملخص التحصيل</th><th>القيمة</th></tr></thead>
         <tbody>
-            <tr><td>الكاش المحصل</td><td><?php echo number_format($report['cash_collected'], 2); ?> ر.س</td></tr>
-            <tr><td>الشبكة المحصلة</td><td><?php echo number_format($report['network_collected'], 2); ?> ر.س</td></tr>
-            <tr><td>المبيعات الآجلة</td><td class="neg"><?php echo number_format($report['credit_sales'], 2); ?> ر.س</td></tr>
+            <tr><td>الكاش المحصل</td><td><?php echo format_amount((float) $report['cash_collected']); ?></td></tr>
+            <tr><td>الشبكة المحصلة</td><td><?php echo format_amount((float) $report['network_collected']); ?></td></tr>
+            <tr><td>المبيعات الآجلة</td><td class="neg"><?php echo format_amount((float) $report['credit_sales']); ?></td></tr>
         </tbody>
     </table>
 </div>

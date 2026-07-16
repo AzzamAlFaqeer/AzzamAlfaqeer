@@ -177,7 +177,7 @@ include '../../includes/header.php';
             <div class="card h-100">
                 <div class="card-body text-center">
                     <div class="text-muted mb-2"><?php echo ar_transfer('\u0625\u062c\u0645\u0627\u0644\u064a \u0645\u0627 \u062a\u0645 \u062a\u0648\u0631\u064a\u062f\u0647 \u0625\u0644\u0649 \u062d\u0633\u0627\u0628 \u0627\u0644\u0634\u0628\u0643\u0629'); ?></div>
-                    <div class="h3 mb-0 text-primary"><?php echo number_format((float) $totals['total_amount'], 2); ?> ر.س</div>
+                    <div class="h3 mb-0 text-primary"><?php echo format_amount((float) $totals['total_amount']); ?></div>
                 </div>
             </div>
         </div>
@@ -220,7 +220,7 @@ include '../../includes/header.php';
                                     <td><?php echo $counter++; ?></td>
                                     <td class="fw-semibold"><?php echo htmlspecialchars($transfer['transfer_number']); ?></td>
                                     <td><?php echo htmlspecialchars($transfer['transfer_date']); ?></td>
-                                    <td class="text-primary fw-bold"><?php echo number_format((float) $transfer['amount'], 2); ?> ر.س</td>
+                                    <td class="text-primary fw-bold"><?php echo format_amount((float) $transfer['amount']); ?></td>
                                     <td><?php echo htmlspecialchars($transfer['received_by_name']); ?></td>
                                     <td><?php echo htmlspecialchars($transfer['notes'] ?: '-'); ?></td>
                                     <td>

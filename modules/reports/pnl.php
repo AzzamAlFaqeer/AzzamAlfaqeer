@@ -118,17 +118,17 @@ if ($isPrintMode) {
             </div>
             <div class="report-pro__hero-side">
                 <div class="report-pro__side-card"><div class="report-pro__side-label">الفترة</div><div class="report-pro__side-value" style="font-size:16px;"><?php echo htmlspecialchars($startDate . ' - ' . $endDate); ?></div></div>
-                <div class="report-pro__side-card"><div class="report-pro__side-label">إجمالي الإيرادات</div><div class="report-pro__side-value"><?php echo number_format((float) $totalRevenue, 2); ?> ر.س</div></div>
-                <div class="report-pro__side-card"><div class="report-pro__side-label">صافي النتيجة</div><div class="report-pro__side-value <?php echo $netProfit < 0 ? 'is-danger' : ''; ?>" style="font-size:16px;"><?php echo number_format((float) $netProfit, 2); ?> ر.س</div></div>
+                <div class="report-pro__side-card"><div class="report-pro__side-label">إجمالي الإيرادات</div><div class="report-pro__side-value"><?php echo format_amount($totalRevenue); ?></div></div>
+                <div class="report-pro__side-card"><div class="report-pro__side-label">صافي النتيجة</div><div class="report-pro__side-value <?php echo $netProfit < 0 ? 'is-danger' : ''; ?>" style="font-size:16px;"><?php echo format_amount($netProfit); ?></div></div>
             </div>
         </div>
     </section>
 
     <section class="report-pro__stats">
-        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي الإيرادات</div><div class="report-pro__stat-value"><?php echo number_format($totalRevenue,2); ?></div></div>
-        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي المصروفات</div><div class="report-pro__stat-value report-pro__stat-value--danger"><?php echo number_format($totalExpenses,2); ?></div></div>
-        <div class="report-pro__stat"><div class="report-pro__stat-label">صافي الربح / الخسارة</div><div class="report-pro__stat-value <?php echo $netProfit < 0 ? 'report-pro__stat-value--danger' : ''; ?>"><?php echo number_format($netProfit,2); ?></div></div>
-        <div class="report-pro__stat"><div class="report-pro__stat-label">المحصّل الفعلي</div><div class="report-pro__stat-value"><?php echo number_format($report['cash_collected'] + $report['network_collected'],2); ?></div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي الإيرادات</div><div class="report-pro__stat-value"><?php echo format_amount($totalRevenue); ?></div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي المصروفات</div><div class="report-pro__stat-value report-pro__stat-value--danger"><?php echo format_amount($totalExpenses); ?></div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">صافي الربح / الخسارة</div><div class="report-pro__stat-value <?php echo $netProfit < 0 ? 'report-pro__stat-value--danger' : ''; ?>"><?php echo format_amount($netProfit); ?></div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">المحصّل الفعلي</div><div class="report-pro__stat-value"><?php echo format_amount($report['cash_collected'] + $report['network_collected']); ?></div></div>
     </section>
 
     <section class="report-pro__section">
@@ -140,16 +140,16 @@ if ($isPrintMode) {
             <table class="report-pro__table">
                 <thead><tr><th>البند</th><th>القيمة</th><th>التصنيف</th></tr></thead>
                 <tbody>
-                    <tr><td>إيرادات الخدمات</td><td><?php echo number_format($report['service_revenue'],2); ?> ر.س</td><td>إيراد</td></tr>
-                    <tr><td>إيرادات المنتجات</td><td><?php echo number_format($report['product_revenue'],2); ?> ر.س</td><td>إيراد</td></tr>
-                    <tr><td>تكلفة المواد المستهلكة</td><td><?php echo number_format($report['material_cost'],2); ?> ر.س</td><td>مصروف</td></tr>
-                    <tr><td>الرواتب والعمولات</td><td><?php echo number_format($report['payroll_cost'],2); ?> ر.س</td><td>مصروف</td></tr>
-                    <tr><td>المصروفات التشغيلية</td><td><?php echo number_format($report['operating_expenses'],2); ?> ر.س</td><td>مصروف</td></tr>
+                    <tr><td>إيرادات الخدمات</td><td><?php echo format_amount($report['service_revenue']); ?></td><td>إيراد</td></tr>
+                    <tr><td>إيرادات المنتجات</td><td><?php echo format_amount($report['product_revenue']); ?></td><td>إيراد</td></tr>
+                    <tr><td>تكلفة المواد المستهلكة</td><td><?php echo format_amount($report['material_cost']); ?></td><td>مصروف</td></tr>
+                    <tr><td>الرواتب والعمولات</td><td><?php echo format_amount($report['payroll_cost']); ?></td><td>مصروف</td></tr>
+                    <tr><td>المصروفات التشغيلية</td><td><?php echo format_amount($report['operating_expenses']); ?></td><td>مصروف</td></tr>
                 </tbody>
                 <tfoot>
-                    <tr><th>إجمالي الإيرادات</th><td><?php echo number_format($totalRevenue,2); ?> ر.س</td><td>إيراد</td></tr>
-                    <tr><th>إجمالي المصروفات</th><td><?php echo number_format($totalExpenses,2); ?> ر.س</td><td>مصروف</td></tr>
-                    <tr><th>صافي النتيجة</th><td class="<?php echo $netProfit < 0 ? 'is-danger' : 'is-good'; ?>"><?php echo number_format($netProfit,2); ?> ر.س</td><td><?php echo $netProfit >= 0 ? 'ربح' : 'خسارة'; ?></td></tr>
+                    <tr><th>إجمالي الإيرادات</th><td><?php echo format_amount($totalRevenue); ?></td><td>إيراد</td></tr>
+                    <tr><th>إجمالي المصروفات</th><td><?php echo format_amount($totalExpenses); ?></td><td>مصروف</td></tr>
+                    <tr><th>صافي النتيجة</th><td class="<?php echo $netProfit < 0 ? 'is-danger' : 'is-good'; ?>"><?php echo format_amount($netProfit); ?></td><td><?php echo $netProfit >= 0 ? 'ربح' : 'خسارة'; ?></td></tr>
                 </tfoot>
             </table>
         </div>
@@ -164,9 +164,9 @@ if ($isPrintMode) {
             <table class="report-pro__table">
                 <thead><tr><th>البند</th><th>القيمة</th></tr></thead>
                 <tbody>
-                    <tr><td>الكاش المحصّل</td><td><?php echo number_format($report['cash_collected'],2); ?> ر.س</td></tr>
-                    <tr><td>الشبكة المحصّلة</td><td><?php echo number_format($report['network_collected'],2); ?> ر.س</td></tr>
-                    <tr><td>المبيعات الآجلة</td><td class="is-danger"><?php echo number_format($report['credit_sales'],2); ?> ر.س</td></tr>
+                    <tr><td>الكاش المحصّل</td><td><?php echo format_amount($report['cash_collected']); ?></td></tr>
+                    <tr><td>الشبكة المحصّلة</td><td><?php echo format_amount($report['network_collected']); ?></td></tr>
+                    <tr><td>المبيعات الآجلة</td><td class="is-danger"><?php echo format_amount($report['credit_sales']); ?></td></tr>
                 </tbody>
             </table>
         </div>
@@ -192,25 +192,25 @@ if ($isPrintMode) {
     </form></div></div>
 
     <div class="row mb-4">
-        <div class="col-md-3 mb-3"><div class="card h-100 bg-success text-white"><div class="card-body text-center"><div class="h3"><?php echo number_format($totalRevenue,2); ?></div><small>إجمالي الإيرادات</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100 bg-danger text-white"><div class="card-body text-center"><div class="h3"><?php echo number_format($totalExpenses,2); ?></div><small>إجمالي المصروفات</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100 <?php echo $netProfit >= 0 ? 'bg-primary text-white' : 'bg-warning text-dark'; ?>"><div class="card-body text-center"><div class="h3"><?php echo number_format($netProfit,2); ?></div><small>صافي الربح / الخسارة</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100 bg-info text-white"><div class="card-body text-center"><div class="h3"><?php echo number_format($report['cash_collected'] + $report['network_collected'],2); ?></div><small>المحصّل الفعلي</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100 bg-success text-white"><div class="card-body text-center"><div class="h3"><?php echo format_amount($totalRevenue); ?></div><small>إجمالي الإيرادات</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100 bg-danger text-white"><div class="card-body text-center"><div class="h3"><?php echo format_amount($totalExpenses); ?></div><small>إجمالي المصروفات</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100 <?php echo $netProfit >= 0 ? 'bg-primary text-white' : 'bg-warning text-dark'; ?>"><div class="card-body text-center"><div class="h3"><?php echo format_amount($netProfit); ?></div><small>صافي الربح / الخسارة</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100 bg-info text-white"><div class="card-body text-center"><div class="h3"><?php echo format_amount($report['cash_collected'] + $report['network_collected']); ?></div><small>المحصّل الفعلي</small></div></div></div>
     </div>
 
     <div class="row">
         <div class="col-lg-6 mb-4"><div class="card h-100"><div class="card-header">الإيرادات</div><div class="card-body">
-            <table class="table"><tr><th>إيرادات الخدمات</th><td class="text-end"><?php echo number_format($report['service_revenue'],2); ?> ر.س</td></tr><tr><th>إيرادات المنتجات</th><td class="text-end"><?php echo number_format($report['product_revenue'],2); ?> ر.س</td></tr><tr class="fw-bold"><th>الإجمالي</th><td class="text-end"><?php echo number_format($totalRevenue,2); ?> ر.س</td></tr></table>
+            <table class="table"><tr><th>إيرادات الخدمات</th><td class="text-end"><?php echo format_amount($report['service_revenue']); ?></td></tr><tr><th>إيرادات المنتجات</th><td class="text-end"><?php echo format_amount($report['product_revenue']); ?></td></tr><tr class="fw-bold"><th>الإجمالي</th><td class="text-end"><?php echo format_amount($totalRevenue); ?></td></tr></table>
         </div></div></div>
         <div class="col-lg-6 mb-4"><div class="card h-100"><div class="card-header">المصروفات</div><div class="card-body">
-            <table class="table"><tr><th>تكلفة المواد المستهلكة</th><td class="text-end"><?php echo number_format($report['material_cost'],2); ?> ر.س</td></tr><tr><th>الرواتب والعمولات</th><td class="text-end"><?php echo number_format($report['payroll_cost'],2); ?> ر.س</td></tr><tr><th>المصروفات التشغيلية</th><td class="text-end"><?php echo number_format($report['operating_expenses'],2); ?> ر.س</td></tr><tr class="fw-bold"><th>الإجمالي</th><td class="text-end"><?php echo number_format($totalExpenses,2); ?> ر.س</td></tr></table>
+            <table class="table"><tr><th>تكلفة المواد المستهلكة</th><td class="text-end"><?php echo format_amount($report['material_cost']); ?></td></tr><tr><th>الرواتب والعمولات</th><td class="text-end"><?php echo format_amount($report['payroll_cost']); ?></td></tr><tr><th>المصروفات التشغيلية</th><td class="text-end"><?php echo format_amount($report['operating_expenses']); ?></td></tr><tr class="fw-bold"><th>الإجمالي</th><td class="text-end"><?php echo format_amount($totalExpenses); ?></td></tr></table>
         </div></div></div>
     </div>
 
     <div class="card"><div class="card-header">ملخص التحصيل والمبيعات الآجلة</div><div class="card-body"><div class="row">
-        <div class="col-md-4"><div class="mini-metric"><span>الكاش المحصّل</span><strong><?php echo number_format($report['cash_collected'],2); ?> ر.س</strong></div></div>
-        <div class="col-md-4"><div class="mini-metric"><span>الشبكة المحصّلة</span><strong><?php echo number_format($report['network_collected'],2); ?> ر.س</strong></div></div>
-        <div class="col-md-4"><div class="mini-metric"><span>المبيعات الآجلة</span><strong><?php echo number_format($report['credit_sales'],2); ?> ر.س</strong></div></div>
+        <div class="col-md-4"><div class="mini-metric"><span>الكاش المحصّل</span><strong><?php echo format_amount($report['cash_collected']); ?></strong></div></div>
+        <div class="col-md-4"><div class="mini-metric"><span>الشبكة المحصّلة</span><strong><?php echo format_amount($report['network_collected']); ?></strong></div></div>
+        <div class="col-md-4"><div class="mini-metric"><span>المبيعات الآجلة</span><strong><?php echo format_amount($report['credit_sales']); ?></strong></div></div>
     </div></div></div>
 </div>
 <?php endif; ?>

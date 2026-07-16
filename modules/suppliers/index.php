@@ -192,7 +192,7 @@ include '../../includes/header.php';
             <div class="card h-100">
                 <div class="card-body">
                     <div class="text-muted mb-2">إجمالي المستحقات للموردين</div>
-                    <div class="h3 mb-0 text-danger"><?php echo number_format((float) ($summary['total_outstanding'] ?? 0), 2); ?> ر.س</div>
+                    <div class="h3 mb-0 text-danger"><?php echo format_amount((float) ($summary['total_outstanding'] ?? 0)); ?></div>
                 </div>
             </div>
         </div>
@@ -278,10 +278,10 @@ include '../../includes/header.php';
                                                 <?php endif; ?>
                                             </td>
                                             <td><?php echo htmlspecialchars($supplier['phone'] ?: '-'); ?></td>
-                                            <td><?php echo number_format((float) $supplier['total_purchases'], 2); ?> ر.س</td>
-                                            <td><?php echo number_format((float) $supplier['total_paid'], 2); ?> ر.س</td>
+                                            <td><?php echo format_amount((float) $supplier['total_purchases']); ?></td>
+                                            <td><?php echo format_amount((float) $supplier['total_paid']); ?></td>
                                             <td class="<?php echo (float) $supplier['outstanding_amount'] > 0 ? 'text-danger fw-bold' : 'text-success fw-bold'; ?>">
-                                                <?php echo number_format((float) $supplier['outstanding_amount'], 2); ?> ر.س
+                                                <?php echo format_amount((float) $supplier['outstanding_amount']); ?>
                                             </td>
                                             <td>
                                                 <div class="d-flex gap-2 flex-wrap">

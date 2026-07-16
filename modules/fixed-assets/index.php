@@ -473,7 +473,7 @@ include '../../includes/header.php';
                                 <div class="fw-bold mb-1">معاينة القسط الشهري</div>
                                 <div class="small text-muted">حساب تقديري حسب التكلفة والقيمة التخريدية والعمر الإنتاجي وطريقة الإهلاك الحالية.</div>
                             </div>
-                            <div class="fs-5 fw-bold" id="monthlyDepreciationPreview"><?php echo number_format($monthlyPreview, 2); ?></div>
+                            <div class="fs-5 fw-bold" id="monthlyDepreciationPreview"><?php echo format_amount((float) $monthlyPreview); ?></div>
                         </div>
                         <div class="row">
                             <div class="col-md-6 mb-3">
@@ -550,9 +550,9 @@ include '../../includes/header.php';
                                                 <div class="text-muted small"><?php echo htmlspecialchars((string) ($asset['asset_type'] ?? '-')); ?></div>
                                             </td>
                                             <td><?php echo htmlspecialchars((string) ($asset['category_name'] ?? '-')); ?></td>
-                                            <td><?php echo number_format((float) ($asset['purchase_cost'] ?? 0), 2); ?></td>
-                                            <td><?php echo number_format((float) ($asset['accumulated_depreciation'] ?? 0), 2); ?></td>
-                                            <td><?php echo number_format((float) ($asset['net_book_value'] ?? 0), 2); ?></td>
+                                            <td><?php echo format_amount((float) ($asset['purchase_cost'] ?? 0)); ?></td>
+                                            <td><?php echo format_amount((float) ($asset['accumulated_depreciation'] ?? 0)); ?></td>
+                                            <td><?php echo format_amount((float) ($asset['net_book_value'] ?? 0)); ?></td>
                                             <td><?php echo ((int) ($asset['disposed'] ?? 0) === 1) ? 'مستبعد' : 'نشط'; ?></td>
                                             <td class="d-flex gap-2 flex-wrap">
                                                 <a class="btn btn-sm btn-outline-primary" href="view.php?id=<?php echo (int) $asset['id']; ?>">عرض</a>

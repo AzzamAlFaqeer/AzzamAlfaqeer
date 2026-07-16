@@ -189,10 +189,10 @@ include '../../includes/header.php';
     </div>
 
     <div class="row mb-4">
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4"><?= number_format($totals['advances'], 2) ?></div><small>إجمالي السلف</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 text-danger"><?= number_format($totals['open_advances'], 2) ?></div><small>السلف المفتوحة</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4"><?= number_format($totals['penalties'], 2) ?></div><small>إجمالي الغرامات</small></div></div></div>
-        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 text-danger"><?= number_format($totals['open_penalties'], 2) ?></div><small>الغرامات غير المسواة</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4"><?= format_amount((float) $totals['advances']) ?></div><small>إجمالي السلف</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 text-danger"><?= format_amount((float) $totals['open_advances']) ?></div><small>السلف المفتوحة</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4"><?= format_amount((float) $totals['penalties']) ?></div><small>إجمالي الغرامات</small></div></div></div>
+        <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="h4 text-danger"><?= format_amount((float) $totals['open_penalties']) ?></div><small>الغرامات غير المسواة</small></div></div></div>
     </div>
 
     <div class="card mb-4">
@@ -223,9 +223,9 @@ include '../../includes/header.php';
                                     <td><?= htmlspecialchars($advance['advance_number']) ?></td>
                                     <td><?= htmlspecialchars($advance['employee_name']) ?></td>
                                     <td><?= htmlspecialchars($advance['advance_date']) ?></td>
-                                    <td><?= number_format((float) $advance['amount'], 2) ?> ر.س</td>
-                                    <td><?= number_format((float) $advance['settled_amount'], 2) ?> ر.س</td>
-                                    <td class="<?= $remaining > 0 ? 'text-danger fw-bold' : 'text-success' ?>"><?= number_format($remaining, 2) ?> ر.س</td>
+                                    <td><?= format_amount((float) $advance['amount']) ?></td>
+                                    <td><?= format_amount((float) $advance['settled_amount']) ?></td>
+                                    <td class="<?= $remaining > 0 ? 'text-danger fw-bold' : 'text-success' ?>"><?= format_amount($remaining) ?></td>
                                     <td><?= htmlspecialchars(get_status_name($advance['payment_method'])) ?></td>
                                     <td><?= htmlspecialchars($advance['notes'] ?: '-') ?></td>
                                     <td>
@@ -278,9 +278,9 @@ include '../../includes/header.php';
                                     <td><?= htmlspecialchars($penalty['employee_name']) ?></td>
                                     <td><?= htmlspecialchars($penalty['penalty_date']) ?></td>
                                     <td><?= htmlspecialchars(get_status_name($penalty['penalty_type'])) ?></td>
-                                    <td><?= number_format((float) $penalty['amount'], 2) ?> ر.س</td>
-                                    <td><?= number_format((float) $penalty['settled_amount'], 2) ?> ر.س</td>
-                                    <td class="<?= $remaining > 0 ? 'text-danger fw-bold' : 'text-success' ?>"><?= number_format($remaining, 2) ?> ر.س</td>
+                                    <td><?= format_amount((float) $penalty['amount']) ?></td>
+                                    <td><?= format_amount((float) $penalty['settled_amount']) ?></td>
+                                    <td class="<?= $remaining > 0 ? 'text-danger fw-bold' : 'text-success' ?>"><?= format_amount($remaining) ?></td>
                                     <td><?= htmlspecialchars($penalty['reason']) ?></td>
                                     <td><?= htmlspecialchars($penalty['notes'] ?: '-') ?></td>
                                 </tr>

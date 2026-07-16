@@ -137,10 +137,10 @@ if ($isPrintMode) {
 
     <?php if ($selectedAccount): ?>
         <section class="report-pro__stats">
-            <div class="report-pro__stat"><div class="report-pro__stat-label">الرصيد الافتتاحي</div><div class="report-pro__stat-value <?php echo $openingBalance < 0 ? 'report-pro__stat-value--danger' : ''; ?>"><?php echo number_format($openingBalance, 2); ?> ر.س</div></div>
-            <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي المدين</div><div class="report-pro__stat-value"><?php echo number_format($totalDebit, 2); ?> ر.س</div></div>
-            <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي الدائن</div><div class="report-pro__stat-value report-pro__stat-value--danger"><?php echo number_format($totalCredit, 2); ?> ر.س</div></div>
-            <div class="report-pro__stat"><div class="report-pro__stat-label">الرصيد الختامي</div><div class="report-pro__stat-value <?php echo $closingBalance < 0 ? 'report-pro__stat-value--danger' : ''; ?>"><?php echo number_format($closingBalance, 2); ?> ر.س</div></div>
+            <div class="report-pro__stat"><div class="report-pro__stat-label">الرصيد الافتتاحي</div><div class="report-pro__stat-value <?php echo $openingBalance < 0 ? 'report-pro__stat-value--danger' : ''; ?>"><?php echo format_amount($openingBalance); ?></div></div>
+            <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي المدين</div><div class="report-pro__stat-value"><?php echo format_amount($totalDebit); ?></div></div>
+            <div class="report-pro__stat"><div class="report-pro__stat-label">إجمالي الدائن</div><div class="report-pro__stat-value report-pro__stat-value--danger"><?php echo format_amount($totalCredit); ?></div></div>
+            <div class="report-pro__stat"><div class="report-pro__stat-label">الرصيد الختامي</div><div class="report-pro__stat-value <?php echo $closingBalance < 0 ? 'report-pro__stat-value--danger' : ''; ?>"><?php echo format_amount($closingBalance); ?></div></div>
         </section>
 
         <section class="report-pro__section">
@@ -154,7 +154,7 @@ if ($isPrintMode) {
                     <tbody>
                         <tr>
                             <td colspan="6"><strong>الرصيد الافتتاحي قبل الفترة</strong></td>
-                            <td><?php echo number_format($openingBalance, 2); ?> ر.س</td>
+                            <td><?php echo format_amount($openingBalance); ?></td>
                         </tr>
                         <?php if ($entries): ?>
                             <?php foreach ($entries as $entry): ?>
@@ -163,16 +163,16 @@ if ($isPrintMode) {
                                     <td>#<?php echo (int) $entry['journal_entry_id']; ?></td>
                                     <td><?php echo htmlspecialchars(ledger_reference_label((string) ($entry['reference_type'] ?? ''))); ?></td>
                                     <td><?php echo htmlspecialchars((string) (($entry['line_description'] ?: $entry['entry_description']) ?: '-')); ?></td>
-                                    <td><?php echo number_format((float) $entry['debit'], 2); ?> ر.س</td>
-                                    <td><?php echo number_format((float) $entry['credit'], 2); ?> ر.س</td>
-                                    <td class="<?php echo (float) $entry['running_balance'] < 0 ? 'is-danger' : 'is-good'; ?>"><?php echo number_format((float) $entry['running_balance'], 2); ?> ر.س</td>
+                                    <td><?php echo format_amount((float) $entry['debit']); ?></td>
+                                    <td><?php echo format_amount((float) $entry['credit']); ?></td>
+                                    <td class="<?php echo (float) $entry['running_balance'] < 0 ? 'is-danger' : 'is-good'; ?>"><?php echo format_amount((float) $entry['running_balance']); ?></td>
                                 </tr>
                             <?php endforeach; ?>
                         <?php else: ?>
                             <tr><td colspan="7">لا توجد حركة على هذا الحساب ضمن الفترة المحددة.</td></tr>
                         <?php endif; ?>
                     </tbody>
-                    <tfoot><tr><th colspan="4">الإجماليات</th><td><?php echo number_format($totalDebit, 2); ?> ر.س</td><td><?php echo number_format($totalCredit, 2); ?> ر.س</td><td><?php echo number_format($closingBalance, 2); ?> ر.س</td></tr></tfoot>
+                    <tfoot><tr><th colspan="4">الإجماليات</th><td><?php echo format_amount($totalDebit); ?></td><td><?php echo format_amount($totalCredit); ?></td><td><?php echo format_amount($closingBalance); ?></td></tr></tfoot>
                 </table>
             </div>
         </section>
@@ -216,10 +216,10 @@ if ($isPrintMode) {
 
     <?php if ($selectedAccount): ?>
         <div class="row mb-4">
-            <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">الرصيد الافتتاحي</div><div class="h4 <?php echo $openingBalance >= 0 ? 'text-primary' : 'text-danger'; ?>"><?php echo number_format($openingBalance, 2); ?> ر.س</div></div></div></div>
-            <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي المدين</div><div class="h4 text-success"><?php echo number_format($totalDebit, 2); ?> ر.س</div></div></div></div>
-            <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي الدائن</div><div class="h4 text-danger"><?php echo number_format($totalCredit, 2); ?> ر.س</div></div></div></div>
-            <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">الرصيد الختامي</div><div class="h4 <?php echo $closingBalance >= 0 ? 'text-primary' : 'text-danger'; ?>"><?php echo number_format($closingBalance, 2); ?> ر.س</div></div></div></div>
+            <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">الرصيد الافتتاحي</div><div class="h4 <?php echo $openingBalance >= 0 ? 'text-primary' : 'text-danger'; ?>"><?php echo format_amount($openingBalance); ?></div></div></div></div>
+            <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي المدين</div><div class="h4 text-success"><?php echo format_amount($totalDebit); ?></div></div></div></div>
+            <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي الدائن</div><div class="h4 text-danger"><?php echo format_amount($totalCredit); ?></div></div></div></div>
+            <div class="col-md-3 mb-3"><div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">الرصيد الختامي</div><div class="h4 <?php echo $closingBalance >= 0 ? 'text-primary' : 'text-danger'; ?>"><?php echo format_amount($closingBalance); ?></div></div></div></div>
         </div>
 
         <div class="card">
@@ -229,7 +229,7 @@ if ($isPrintMode) {
                     <table class="table table-hover align-middle">
                         <thead><tr><th>التاريخ</th><th>القيد</th><th>النوع</th><th>الوصف</th><th>مدين</th><th>دائن</th><th>الرصيد الجاري</th></tr></thead>
                         <tbody>
-                            <tr class="table-light fw-bold"><td colspan="6">الرصيد الافتتاحي قبل الفترة</td><td><?php echo number_format($openingBalance, 2); ?> ر.س</td></tr>
+                            <tr class="table-light fw-bold"><td colspan="6">الرصيد الافتتاحي قبل الفترة</td><td><?php echo format_amount($openingBalance); ?></td></tr>
                             <?php if ($entries): ?>
                                 <?php foreach ($entries as $entry): ?>
                                     <tr>
@@ -237,15 +237,15 @@ if ($isPrintMode) {
                                         <td>#<?php echo (int) $entry['journal_entry_id']; ?></td>
                                         <td><?php echo htmlspecialchars(ledger_reference_label((string) ($entry['reference_type'] ?? ''))); ?></td>
                                         <td><?php echo htmlspecialchars((string) (($entry['line_description'] ?: $entry['entry_description']) ?: '-')); ?></td>
-                                        <td><?php echo number_format((float) $entry['debit'], 2); ?> ر.س</td>
-                                        <td><?php echo number_format((float) $entry['credit'], 2); ?> ر.س</td>
-                                        <td class="<?php echo (float) $entry['running_balance'] >= 0 ? 'text-primary' : 'text-danger'; ?>"><?php echo number_format((float) $entry['running_balance'], 2); ?> ر.س</td>
+                                        <td><?php echo format_amount((float) $entry['debit']); ?></td>
+                                        <td><?php echo format_amount((float) $entry['credit']); ?></td>
+                                        <td class="<?php echo (float) $entry['running_balance'] >= 0 ? 'text-primary' : 'text-danger'; ?>"><?php echo format_amount((float) $entry['running_balance']); ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             <?php else: ?>
                                 <tr><td colspan="7" class="text-center text-muted py-4">لا توجد حركة على هذا الحساب ضمن الفترة المحددة.</td></tr>
                             <?php endif; ?>
-                            <tr class="table-light fw-bold"><td colspan="4">الإجماليات</td><td><?php echo number_format($totalDebit, 2); ?> ر.س</td><td><?php echo number_format($totalCredit, 2); ?> ر.س</td><td><?php echo number_format($closingBalance, 2); ?> ر.س</td></tr>
+                            <tr class="table-light fw-bold"><td colspan="4">الإجماليات</td><td><?php echo format_amount($totalDebit); ?></td><td><?php echo format_amount($totalCredit); ?></td><td><?php echo format_amount($closingBalance); ?></td></tr>
                         </tbody>
                     </table>
                 </div>

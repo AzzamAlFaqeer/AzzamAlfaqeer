@@ -111,7 +111,7 @@ try {
     <div class="sa-stat">
         <div class="sa-stat-icon sa-stat-icon--danger"><i class="bi bi-receipt"></i></div>
         <div class="sa-stat-body">
-            <div class="sa-stat-value"><?= number_format($totalRevenue) ?> ر.س</div>
+            <div class="sa-stat-value"><?= number_format($totalRevenue, 2) ?></div>
             <div class="sa-stat-label">إجمالي الفواتير</div>
         </div>
     </div>

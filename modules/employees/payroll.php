@@ -167,13 +167,13 @@ include '../../includes/header.php';
 
     <div class="row mb-4">
         <div class="col-md-3 mb-3">
-            <div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي الأجور</div><div class="h4 mb-0"><?= number_format($totals['gross'], 2) ?> ر.س</div></div></div>
+            <div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي الأجور</div><div class="h4 mb-0"><?= format_amount((float) $totals['gross']) ?></div></div></div>
         </div>
         <div class="col-md-3 mb-3">
-            <div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي السلف</div><div class="h4 mb-0 text-danger"><?= number_format($totals['advances'], 2) ?> ر.س</div></div></div>
+            <div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي السلف</div><div class="h4 mb-0 text-danger"><?= format_amount((float) $totals['advances']) ?></div></div></div>
         </div>
         <div class="col-md-3 mb-3">
-            <div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي الصافي</div><div class="h4 mb-0 text-success"><?= number_format($totals['net'], 2) ?> ر.س</div></div></div>
+            <div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">إجمالي الصافي</div><div class="h4 mb-0 text-success"><?= format_amount((float) $totals['net']) ?></div></div></div>
         </div>
         <div class="col-md-3 mb-3">
             <div class="card h-100"><div class="card-body text-center"><div class="text-muted mb-2">مدفوع / غير مدفوع</div><div class="h4 mb-0"><?= (int) $totals['paid'] ?> / <?= (int) $totals['unpaid'] ?></div></div></div>
@@ -205,9 +205,9 @@ include '../../includes/header.php';
                                 <tr>
                                     <td><?= htmlspecialchars($row['employee']['name']) ?></td>
                                     <td><?= htmlspecialchars(get_status_name((string) $row['employee']['salary_type'])) ?></td>
-                                    <td class="fw-bold"><?= number_format((float) $row['gross_amount'], 2) ?> ر.س</td>
-                                    <td class="text-danger fw-bold"><?= number_format((float) $row['advances_deducted'], 2) ?> ر.س</td>
-                                    <td class="text-success fw-bold"><?= number_format((float) $row['net_amount'], 2) ?> ر.س</td>
+                                    <td class="fw-bold"><?= format_amount((float) $row['gross_amount']) ?></td>
+                                    <td class="text-danger fw-bold"><?= format_amount((float) $row['advances_deducted']) ?></td>
+                                    <td class="text-success fw-bold"><?= format_amount((float) $row['net_amount']) ?></td>
                                     <td>
                                         <?php if (!empty($row['is_paid'])): ?>
                                             <span class="badge bg-success">مدفوع</span>
@@ -273,8 +273,8 @@ include '../../includes/header.php';
                                     <td><?= htmlspecialchars($history['payroll_number']) ?></td>
                                     <td><?= htmlspecialchars($history['employee_name']) ?></td>
                                     <td><?= htmlspecialchars($history['payroll_month']) ?></td>
-                                    <td><?= number_format((float) $history['gross_amount'], 2) ?> ر.س</td>
-                                    <td><?= number_format((float) ($history['actual_paid_amount'] ?? $history['net_amount']), 2) ?> ر.س</td>
+                                    <td><?= format_amount((float) $history['gross_amount']) ?></td>
+                                    <td><?= format_amount((float) ($history['actual_paid_amount'] ?? $history['net_amount'])) ?></td>
                                     <td><?= htmlspecialchars(get_status_name($history['payment_method'])) ?></td>
                                     <td><?= htmlspecialchars($history['paid_by_name'] ?: '-') ?></td>
                                     <td>
@@ -349,13 +349,13 @@ include '../../includes/header.php';
                         <div class="col-6">
                             <div class="border rounded p-2 text-center">
                                 <small class="text-muted d-block">السلفة المطبقة</small>
-                                <strong id="payrollAdvanceApplied">0.00 ر.س</strong>
+                                <strong id="payrollAdvanceApplied">0.00 <?= currency_symbol() ?></strong>
                             </div>
                         </div>
                         <div class="col-6">
                             <div class="border rounded p-2 text-center">
                                 <small class="text-muted d-block">المتبقي</small>
-                                <strong id="payrollRemaining">0.00 ر.س</strong>
+                                <strong id="payrollRemaining">0.00 <?= currency_symbol() ?></strong>
                             </div>
                         </div>
                     </div>
@@ -390,8 +390,8 @@ function refreshPayrollPreview() {
     const advanceApplied = Math.min(openAdvances, difference);
     const remaining = Math.max(0, gross - actualPaid - advanceApplied);
 
-    document.getElementById('payrollAdvanceApplied').textContent = advanceApplied.toFixed(2) + ' ر.س';
-    document.getElementById('payrollRemaining').textContent = remaining.toFixed(2) + ' ر.س';
+    document.getElementById('payrollAdvanceApplied').textContent = advanceApplied.toFixed(2) + ' ' + <?= json_encode(currency_symbol()) ?>;
+    document.getElementById('payrollRemaining').textContent = remaining.toFixed(2) + ' ' + <?= json_encode(currency_symbol()) ?>;
 }
 
 function openPayrollModal(payload) {
@@ -399,9 +399,9 @@ function openPayrollModal(payload) {
     document.getElementById('payrollMonth').value = payload.month || '';
     document.getElementById('payrollMonthLabel').textContent = payload.month || '';
     document.getElementById('payrollEmployeeName').textContent = payload.employee_name || '-';
-    document.getElementById('payrollCalculatedGross').textContent = Number(payload.gross_amount || 0).toFixed(2) + ' ر.س';
-    document.getElementById('payrollAdvance').textContent = Number(payload.advances_deducted || 0).toFixed(2) + ' ر.س';
-    document.getElementById('payrollExpectedNet').textContent = Number(payload.net_amount || 0).toFixed(2) + ' ر.س';
+    document.getElementById('payrollCalculatedGross').textContent = Number(payload.gross_amount || 0).toFixed(2) + ' ' + <?= json_encode(currency_symbol()) ?>;
+    document.getElementById('payrollAdvance').textContent = Number(payload.advances_deducted || 0).toFixed(2) + ' ' + <?= json_encode(currency_symbol()) ?>;
+    document.getElementById('payrollExpectedNet').textContent = Number(payload.net_amount || 0).toFixed(2) + ' ' + <?= json_encode(currency_symbol()) ?>;
     document.getElementById('payrollGrossInput').value = Number(payload.gross_amount || 0).toFixed(2);
     document.getElementById('payrollActualPaidInput').value = Number(payload.actual_paid_amount ?? payload.net_amount ?? 0).toFixed(2);
     document.getElementById('payrollActualPaidInput').dataset.openAdvances = Number(payload.open_advances ?? payload.advances_deducted ?? 0).toFixed(2);

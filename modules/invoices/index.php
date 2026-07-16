@@ -215,11 +215,11 @@ include '../../includes/header.php';
                                                 <small class="text-muted"><?php echo htmlspecialchars($invoice['customer_phone'] ?? ''); ?></small>
                                             </td>
                                             <td><?php echo date('Y-m-d H:i', strtotime($invoice['invoice_date'])); ?></td>
-                                            <td class="fw-bold"><?php echo number_format((float) $invoice['total_amount'], 2); ?> ر.س</td>
-                                            <td class="text-success"><?php echo number_format((float) $invoice['cash_paid'], 2); ?></td>
-                                            <td class="text-info"><?php echo number_format((float) $invoice['network_paid'], 2); ?></td>
+                                            <td class="fw-bold"><?php echo format_amount((float) $invoice['total_amount']); ?></td>
+                                            <td class="text-success"><?php echo format_amount((float) $invoice['cash_paid']); ?></td>
+                                            <td class="text-info"><?php echo format_amount((float) $invoice['network_paid']); ?></td>
                                             <td class="<?php echo (float) $invoice['remaining_credit'] > 0 ? 'text-danger fw-bold' : 'text-success'; ?>">
-                                                <?php echo number_format((float) $invoice['remaining_credit'], 2); ?> ر.س
+                                                <?php echo format_amount((float) $invoice['remaining_credit']); ?>
                                             </td>
                                             <td>
                                                 <span class="badge <?php echo $status_class[$invoice['status']] ?? 'bg-secondary'; ?>">
@@ -310,7 +310,7 @@ include '../../includes/header.php';
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">المبلغ المتبقي</label>
-                        <div class="h5 text-danger" id="remainingAmount">0.00 ر.س</div>
+                        <div class="h5 text-danger" id="remainingAmount"><?= format_amount(0) ?></div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">مبلغ الدفعة <span class="text-danger">*</span></label>
@@ -368,7 +368,7 @@ function addPayment(id) {
         .then(response => response.json())
         .then(data => {
             document.getElementById('paymentInvoiceId').value = id;
-            document.getElementById('remainingAmount').textContent = data.remaining + ' ر.س';
+            document.getElementById('remainingAmount').textContent = data.remaining + ' ' + <?= json_encode(currency_symbol()) ?>;
             document.getElementById('paymentAmount').value = data.remaining;
             new bootstrap.Modal(document.getElementById('paymentModal')).show();
         });

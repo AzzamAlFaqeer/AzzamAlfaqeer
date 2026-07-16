@@ -134,13 +134,13 @@ include __DIR__ . '/../../includes/header.php';
                 <div class="card-body">
                     <table class="table table-borderless mb-0">
                         <tr><th width="35%">التاريخ</th><td><?php echo date('Y-m-d H:i', strtotime($invoice['invoice_date'])); ?></td></tr>
-                        <tr><th>الإجمالي</th><td class="fw-bold"><?php echo number_format((float) $invoice['total_amount'], 2); ?> ر.س</td></tr>
-                        <tr><th>كاش</th><td><?php echo number_format((float) $invoice['cash_paid'], 2); ?> ر.س</td></tr>
-                        <tr><th>شبكة</th><td><?php echo number_format((float) $invoice['network_paid'], 2); ?> ر.س</td></tr>
+                        <tr><th>الإجمالي</th><td class="fw-bold"><?php echo format_amount((float) $invoice['total_amount']); ?></td></tr>
+                        <tr><th>كاش</th><td><?php echo format_amount((float) $invoice['cash_paid']); ?></td></tr>
+                        <tr><th>شبكة</th><td><?php echo format_amount((float) $invoice['network_paid']); ?></td></tr>
                         <tr>
                             <th>المتبقي</th>
                             <td class="<?php echo (float) $invoice['remaining_credit'] > 0 ? 'text-danger fw-bold fs-5' : 'text-success fw-bold fs-5'; ?>">
-                                <?php echo number_format((float) $invoice['remaining_credit'], 2); ?> ر.س
+                                <?php echo format_amount((float) $invoice['remaining_credit']); ?>
                             </td>
                         </tr>
                     </table>
@@ -177,8 +177,8 @@ include __DIR__ . '/../../includes/header.php';
                                 <td><?php echo htmlspecialchars($item['item_name']); ?></td>
                                 <td><?php echo htmlspecialchars($item['car_plate'] ?: '-'); ?></td>
                                 <td><?php echo number_format((float) $item['quantity'], 3); ?></td>
-                                <td><?php echo number_format((float) $item['unit_price'], 2); ?> ر.س</td>
-                                <td class="fw-bold"><?php echo number_format((float) $item['total_price'], 2); ?> ر.س</td>
+                                <td><?php echo format_amount((float) $item['unit_price']); ?></td>
+                                <td class="fw-bold"><?php echo format_amount((float) $item['total_price']); ?></td>
                             </tr>
                             <?php endforeach; ?>
                         </tbody>
@@ -219,7 +219,7 @@ include __DIR__ . '/../../includes/header.php';
                             <tr class="<?php echo (int) ($payment['is_void'] ?? 0) === 1 ? 'table-secondary opacity-75' : ''; ?>">
                                 <td><?php echo date('Y-m-d H:i', strtotime($payment['payment_date'])); ?></td>
                                 <td><?php echo htmlspecialchars(get_status_name($payment['payment_method'])); ?></td>
-                                <td class="fw-bold"><?php echo number_format((float) $payment['amount'], 2); ?> ر.س</td>
+                                <td class="fw-bold"><?php echo format_amount((float) $payment['amount']); ?></td>
                                 <td><?php echo htmlspecialchars($payment['batch_receipt_number'] ?: '-'); ?></td>
                                 <td>
                                     <?php echo (int) ($payment['is_void'] ?? 0) === 1 

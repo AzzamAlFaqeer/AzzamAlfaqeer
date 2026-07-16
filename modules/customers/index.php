@@ -335,7 +335,7 @@ include '../../includes/header.php';
                             <td><span class="badge bg-info"><?php echo (int) $customer['cars_count']; ?></span></td>
                             <td><?php echo htmlspecialchars($customer['plates'] ?: '-'); ?></td>
                             <td class="<?php echo $customer['total_due'] > 0 ? 'text-danger fw-bold' : 'text-success'; ?>">
-                                <?php echo number_format($customer['total_due'], 2); ?> ر.س
+                                <?php echo format_amount($customer['total_due']); ?>
                             </td>
                             <td>
                                 <div class="d-flex gap-2 flex-wrap">

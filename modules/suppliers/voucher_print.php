@@ -57,7 +57,7 @@ render_report_print_header('سند صرف المورد', 'رقم السند: ' .
     </section>
 
     <section class="report-pro__stats">
-        <div class="report-pro__stat"><div class="report-pro__stat-label">مبلغ السند</div><div class="report-pro__stat-value"><?php echo number_format((float) $voucher['amount'], 2); ?> ر.س</div><div class="report-pro__stat-sub">القيمة المصروفة للمورد</div></div>
+        <div class="report-pro__stat"><div class="report-pro__stat-label">مبلغ السند</div><div class="report-pro__stat-value"><?php echo format_amount((float) $voucher['amount']); ?></div><div class="report-pro__stat-sub">القيمة المصروفة للمورد</div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">اسم المورد</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars($voucher['supplier_name'] ?: '-'); ?></div><div class="report-pro__stat-sub">الجهة المستفيدة</div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">فاتورة الشراء</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars($voucher['purchase_number'] ?: '-'); ?></div><div class="report-pro__stat-sub">المرجع الشرائي المرتبط</div></div>
         <div class="report-pro__stat"><div class="report-pro__stat-label">تم الصرف بواسطة</div><div class="report-pro__stat-value" style="font-size:18px;"><?php echo htmlspecialchars($voucher['paid_by_name'] ?: '-'); ?></div><div class="report-pro__stat-sub">المستخدم المنفذ</div></div>

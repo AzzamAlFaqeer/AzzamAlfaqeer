@@ -112,9 +112,9 @@ ob_start();
 ?>
 <div class="report-doc__stats">
     <?php
-    render_report_stat('إجمالي الخدمات', number_format((float) $stats['total_services'], 2) . ' ر.س', 'قيمة الفواتير المجمعة');
-    render_report_stat('إجمالي السداد', number_format((float) $stats['total_paid'], 2) . ' ر.س', 'المدفوعات المسجلة');
-    render_report_stat('المتبقي', number_format((float) $stats['total_due'], 2) . ' ر.س', 'الرصيد المتبقي', (float) $stats['total_due'] > 0);
+    render_report_stat('إجمالي الخدمات', format_amount((float) $stats['total_services']), 'قيمة الفواتير المجمعة');
+    render_report_stat('إجمالي السداد', format_amount((float) $stats['total_paid']), 'المدفوعات المسجلة');
+    render_report_stat('المتبقي', format_amount((float) $stats['total_due']), 'الرصيد المتبقي', (float) $stats['total_due'] > 0);
     render_report_stat('عدد العمليات', (string) count($rows), 'الفواتير المرتبطة');
     ?>
 </div>
@@ -159,9 +159,9 @@ ob_start();
                         <td><?php echo report_print_escape($row['invoice_date'] ?: '-'); ?></td>
                         <td><?php echo report_print_escape($row['car_name'] ?: '-'); ?></td>
                         <td><?php echo report_print_escape($row['plate_number'] ?: '-'); ?></td>
-                        <td><?php echo number_format((float) $row['total_amount'], 2); ?> ر.س</td>
-                        <td><?php echo number_format((float) ($row['cash_paid'] + $row['network_paid']), 2); ?> ر.س</td>
-                        <td class="<?php echo (float) $row['remaining_credit'] > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo number_format((float) $row['remaining_credit'], 2); ?> ر.س</td>
+                        <td><?php echo format_amount((float) $row['total_amount']); ?></td>
+                        <td><?php echo format_amount((float) ($row['cash_paid'] + $row['network_paid'])); ?></td>
+                        <td class="<?php echo (float) $row['remaining_credit'] > 0 ? 'is-danger' : 'is-good'; ?>"><?php echo format_amount((float) $row['remaining_credit']); ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
