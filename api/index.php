@@ -35,6 +35,7 @@ require_once __DIR__ . '/handlers/purchases.php';
 require_once __DIR__ . '/handlers/expenses.php';
 require_once __DIR__ . '/handlers/reports.php';
 require_once __DIR__ . '/handlers/operations.php';
+require_once __DIR__ . '/handlers/hr_finance.php';
 
 if (!is_logged_in()) {
     http_response_code(401);
@@ -81,6 +82,11 @@ $accountingHandlers = [
     'expense_transfers' => 'api_expense_transfers',
     'customer_statement' => 'api_customer_statement',
     'payroll_report' => 'api_payroll_report',
+    'payments' => 'api_payments',
+    'customer_credit' => 'api_customer_credit',
+    'employee_adjustments' => 'api_employee_adjustments',
+    'payroll' => 'api_payroll',
+    'inventory_issues' => 'api_inventory_issues',
 ];
 
 try {
