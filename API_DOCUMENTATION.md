@@ -15,7 +15,7 @@ Base path:
 - Session cookie authentication
 - Requests require an authenticated user session
 - Unauthenticated requests return `401 Unauthorized`
-- Most state-changing workflows still rely on form-style CSRF conventions elsewhere in the app
+- Every non-GET request must send the `X-CSRF-Token` header (value from `auth_status`), otherwise the API answers `403`
 - Super admin actions require `super_admin` privileges
 
 ## Response Format

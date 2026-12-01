@@ -16,18 +16,25 @@ This preparation pass removed the most visible hardcoded secrets from tracked co
 | `includes/deepseek_client.php` | Medium | Could call external API with missing/implicit key | Added explicit runtime validation and clear error |
 | `AGENTS.md` | Medium | Repository file exposed local DB password | Replaced with non-secret environment guidance |
 
-## Outstanding Findings
+## Status of earlier outstanding findings (re-checked against the code)
 
-| File / Area | Risk | Issue | Recommended Fix |
-| --- | --- | --- | --- |
-| `api/index.php` | High | `Access-Control-Allow-Origin: *` is too permissive for a session-authenticated API | Restrict CORS to trusted frontend origins |
-| `api/power_automate_seed.php` | High | External seeding endpoint can mutate data if token leaks | Keep disabled by default, require strong token, and consider IP allowlisting |
-| `scripts/seed_super_admin.php` | High | Seeds a default super admin with `admin123` | Treat as dev-only, document clearly, and rotate immediately |
-| `includes/power_automate_seed_service.php` | High | Seeds `admin123` for generated tenant admins | Replace with generated random passwords or force reset on first login |
-| `scripts/seed_azzam_data.php` | Medium | Contains branded demo data, phone numbers, and emails | Remove before publication or clearly mark as sample-only |
-| `storage/` runtime artifacts | High | Backups, screenshots, job logs, and local JSON traces may expose internal paths or data | Exclude from Git and purge before publishing |
-| `super_admin` and tenant management flows | Medium | Privileged workflows exist without separate deployment guidance | Add hardening documentation and admin onboarding steps |
-| Root scratch scripts and notes | Medium | One-off fix and test files clutter the repo and may confuse contributors | Remove or archive outside the public repository |
+| Area | Status | Notes |
+| --- | --- | --- |
+| `api/index.php` CORS | Fixed | Only the origin set in `APP_ALLOWED_ORIGIN` is echoed back; no wildcard |
+| `api/index.php` CSRF | Fixed in this pass | Every non-GET request needs the `X-CSRF-Token` header; the React client sends it |
+| `api/power_automate_seed.php` | Acceptable | Needs a configured token, compared with `hash_equals`; keep the token unset unless the integration is used |
+| Default `admin123` passwords | Fixed | Seeding uses `SUPER_ADMIN_SEED_PASSWORD` or a generated password; no `admin123` left in code |
+| `scripts/seed_azzam_data.php` | Removed | Branded demo data is no longer in the repo |
+| `storage/` and `uploads/` artifacts | Removed from the tree | Now ignored by `.gitignore`; still present in old git history |
+| `includes/pdf_export.php` | Removed | Unused, and it enabled Dompdf PHP execution |
+| One-off repair scripts | Removed | Encoding and BOM fix scripts deleted |
+
+## Still open
+
+- `includes/report_print.php` enables Dompdf remote resources; only pass trusted HTML to it.
+- `super_admin/fiscal_year_view.php` takes a POST search form without a CSRF token (read-only search, low risk).
+- No automated check of the PostgreSQL schema against the migrations.
+- Privileged super-admin flows need deployment hardening notes.
 
 ## Sensitive File Audit
 

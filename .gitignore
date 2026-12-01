@@ -76,3 +76,8 @@ __pycache__/
 
 # Optional local service overrides
 /config/services.local.php
+
+# Python / editor caches
+__pycache__/
+*.pyc
+/storage/exports/

@@ -86,7 +86,7 @@ Tenant isolation is enforced primarily through `tenant_id` scoping and session c
 ### 1. Clone the project
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/AzzamAlFaqeer/AzzamAlfaqeer.git car_detailing_system
 cd car_detailing_system
 ```
 
@@ -158,7 +158,7 @@ Depending on your local setup, the path may include a custom port or alternate X
 ## Authentication & Authorization
 
 - Session-based authentication
-- CSRF protection on form submissions
+- CSRF protection on form submissions and on every non-GET JSON API request (`X-CSRF-Token` header)
 - Remember-me tokens stored hashed in the database
 - Roles observed in the codebase:
   - `super_admin`
@@ -175,18 +175,16 @@ The repository includes a session-authenticated JSON API at:
 /api/index.php?action=<endpoint>
 ```
 
-Current visible endpoints include:
+Implemented endpoints:
 
-- `auth_status`
-- `dashboard`
-- `sidebar`
-- `customers`
-- `super_admin`
-- `annual_closing`
-- `financial_periods`
-- `settings`
-- `backup`
-- `platform_tenants`
+- `auth_status`, `dashboard`, `sidebar`
+- `customers` (list, search, create, update, soft delete)
+- `products`, `services`, `suppliers`, `employees` (list, search, create, update, soft delete)
+- `super_admin`, `annual_closing`, `financial_periods`, `settings`, `backup` (list only), `platform_tenants` (list only)
+
+Answer `501 Not Implemented`, because the workflow posts journal entries and lives in the PHP modules for now:
+`invoices`, `invoice_detail`, `customer_detail`, `customer_car`, `purchases`, `expenses`, `report`.
+The React pages for those areas load but cannot save yet. This is the main open gap between the SPA and the server-rendered app.
 
 See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for details.
 
@@ -271,13 +269,21 @@ The repository includes a full screenshot set under `docs/screenshots/` to help 
   </tr>
 </table>
 
+## Tests and CI
+
+```bash
+php scripts/run_tests.php
+```
+
+The suite needs a PostgreSQL database loaded from `config/database.sql` plus the synthetic rows in `tests/fixtures/ci_seed.sql`. GitHub Actions (`.github/workflows/tests.yml`) does this on every push: PHP lint, test suite, then frontend lint and build.
+
 ## Roadmap
 
 - Expand automated test coverage
 - Split the monolithic API controller into dedicated handlers
 - Improve environment bootstrap and deployment automation
 - Add API token or OAuth support for external integrations
-- Complete cleanup of historical utility and migration scripts
+- Implement the invoices, purchases, expenses and reports endpoints in the JSON API
 - Add English UI support and richer public documentation
 
 ## Contributing
