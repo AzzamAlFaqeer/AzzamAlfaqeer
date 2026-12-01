@@ -1,4 +1,0 @@
-Restore Summary:
-Total Statements: 470
-Executed: 470
-Errors: 0
