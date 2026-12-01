@@ -113,7 +113,9 @@ abstract class TestCase
                 return;
             }
         }
-        $this->fail($message !== '' ? $message : 'Failed asserting that the haystack contains the value.');
+        $export = is_array($haystack) ? var_export($haystack, true) : get_debug_type($haystack);
+        $detail = 'Failed asserting that haystack ' . $export . ' contains needle ' . var_export($needle, true) . '.';
+        $this->fail($message !== '' ? $message . ' (' . $detail . ')' : $detail);
     }
 
     protected function markTestSkipped(string $message = ''): never
