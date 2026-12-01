@@ -2,33 +2,70 @@ name: Tests
 
 on:
   push:
-    branches:
-      - main
-      - develop
+    branches: [main, develop]
   pull_request:
-    branches:
-      - main
+    branches: [main]
+  workflow_dispatch:
 
 jobs:
-  test:
+  php:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-password
+          POSTGRES_DB: car_detailing_db
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PORT: "5432"
+      DB_NAME: car_detailing_db
+      DB_USERNAME: postgres
+      DB_PASSWORD: ci-password
+      PGPASSWORD: ci-password
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
       - name: Setup PHP
         uses: shivammathur/setup-php@v2
         with:
           php-version: '8.2'
-          extensions: mbstring, pdo, pdo_mysql, xml
+          extensions: mbstring, pdo, pdo_pgsql, xml, gd
           coverage: none
 
-      - name: Validate syntax
+      - name: Lint every PHP file
         run: |
-          php -l scripts/run_tests.php
-          php -l tests/bootstrap.php
-          php -l tests/PHPUnitStub.php
+          find . -name '*.php' -not -path './vendor/*' -not -path './frontend/node_modules/*' -print0 \
+            | xargs -0 -n1 -P4 php -l > /tmp/lint.txt 2>&1 || { grep -v '^No syntax errors' /tmp/lint.txt; exit 1; }
 
-      - name: Run local test suite
+      - name: Load schema and synthetic test data
+        run: |
+          psql -h 127.0.0.1 -U postgres -d car_detailing_db -v ON_ERROR_STOP=0 -q -f config/database.sql > /tmp/schema.log 2>&1 || true
+          psql -h 127.0.0.1 -U postgres -d car_detailing_db -v ON_ERROR_STOP=1 -q -f tests/fixtures/ci_seed.sql
+
+      - name: Run test suite
         run: php scripts/run_tests.php
 
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
