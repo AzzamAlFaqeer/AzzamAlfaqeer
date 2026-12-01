@@ -12259,7 +12259,8 @@ CREATE TABLE public.employees (
     notes text,
     is_active smallint DEFAULT 1 NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    "position" character varying(80)
 );
 
 
@@ -13314,7 +13315,8 @@ CREATE TABLE public.products (
     supplier_id integer,
     is_active smallint DEFAULT 1 NOT NULL,
     created_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
-    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    updated_at timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+    sku character varying(50)
 );
 
 
