@@ -218,9 +218,13 @@ Error contract: `422` for invalid input, `409` for a business rule (already void
 - `payroll?month=`: salary cards per employee (base, commissions, deductions, net) plus the month's payment history. `POST` `pay_salary` or `reverse_salary`.
 - `inventory_issues`: stock issued from the main store to consumption stock (`GET` with products, issues, summary and stats; `POST` `add`).
 
-Still missing from the JSON API, so these React pages show a load error: `users`, `departments`, `fixed_assets`.
+- `departments`: list, add, edit and archive (`delete` sets `is_active = 0`).
+- `users` (admin only): list, `add`, `edit` (a password in the payload resets it), `toggle_active`, `delete` (deactivates, never removes), `save_permissions`, and `?type=permissions&user_id=`. Passwords are hashed, need 8 characters, nobody can deactivate or re-role their own account, and only a platform admin can create or touch platform admins.
+- `fixed_assets`: list with categories and employees, `add`, `edit` (cost and salvage value are frozen once depreciation is posted), `depreciate` (posts the monthly journal entry, once per month), `dispose` (marks the asset disposed; like the PHP module it posts no journal entry for acquisition or disposal).
 
-Code layout: `api/index.php` authenticates and routes; handlers live in `api/handlers/` (`session`, `customers`, `customer_detail`, `invoices`, `purchases`, `expenses`, `reports`, `operations`, `hr_finance`, `admin`, plus shared helpers in `common.php`). The accounting handlers are pure functions returning a status and body, which `tests/Integration/ApiHandlersTest.php` calls directly against PostgreSQL.
+Every action the React pages call is now served.
+
+Code layout: `api/index.php` authenticates and routes; handlers live in `api/handlers/` (`session`, `customers`, `customer_detail`, `invoices`, `purchases`, `expenses`, `reports`, `operations`, `hr_finance`, `admin_ops`, `admin`, plus shared helpers in `common.php`). The accounting handlers are pure functions returning a status and body, which `tests/Integration/ApiHandlersTest.php` calls directly against PostgreSQL.
 
 See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for details.
 
@@ -318,7 +322,7 @@ The suite needs a PostgreSQL database loaded from `config/database.sql` plus the
 - Expand automated test coverage
 - Improve environment bootstrap and deployment automation
 - Add API token or OAuth support for external integrations
-- Add the last three React endpoints: `users`, `departments`, `fixed_assets`
+- Journal entries for fixed asset acquisition and disposal
 - Add English UI support and richer public documentation
 
 ## Contributing
