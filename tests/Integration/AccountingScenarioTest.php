@@ -18,6 +18,8 @@ final class AccountingScenarioTest extends TestCase
 {
     private const T1 = 90;
     private const T2 = 91;
+    private const T3 = 92; // VAT at the Saudi default 15%
+    private const T4 = 93; // VAT at a custom 5%
     private const USER = 1;
 
     private static bool $ready = false;
@@ -40,11 +42,25 @@ final class AccountingScenarioTest extends TestCase
         $start = date('Y-m-01');
         $end = date('Y-m-t');
 
-        foreach ([self::T1 => 'a', self::T2 => 'b'] as $tenant => $code) {
+        foreach ([self::T1 => 'a', self::T2 => 'b', self::T3 => 'c', self::T4 => 'd'] as $tenant => $code) {
             $pdo->prepare("INSERT INTO tenants (id, name, slug, status) VALUES (?, ?, ?, 'active') ON CONFLICT DO NOTHING")
                 ->execute([$tenant, 'Scenario ' . $code, 'scenario-' . $code]);
             $pdo->prepare("INSERT INTO accounting_periods (tenant_id, fiscal_year, period_type, period_value, period_name, start_date, end_date, status) VALUES (?, ?, 'monthly', ?, ?, ?, ?, 'open')")
                 ->execute([$tenant, $year, $month, 'Scenario period', $start, $end]);
+        }
+
+        // VAT rates per tenant: T1/T2 opt out so the pre-VAT scenarios keep their
+        // round numbers, T3 uses the Saudi default, T4 a custom rate.
+        foreach ([self::T1 => 0, self::T2 => 0, self::T3 => 15, self::T4 => 5] as $tenant => $rate) {
+            $exists = $pdo->prepare('SELECT COUNT(*) FROM institution_settings WHERE tenant_id = ?');
+            $exists->execute([$tenant]);
+            if ((int) $exists->fetchColumn() === 0) {
+                $pdo->prepare('INSERT INTO institution_settings (tenant_id, shop_name_ar, shop_name_en, vat_rate) VALUES (?, ?, ?, ?)')
+                    ->execute([$tenant, 'Scenario ' . $tenant, 'Scenario ' . $tenant, $rate]);
+            } else {
+                $pdo->prepare('UPDATE institution_settings SET vat_rate = ? WHERE tenant_id = ?')
+                    ->execute([$rate, $tenant]);
+            }
         }
 
         $pdo->exec("INSERT INTO customers (id, tenant_id, name, phone) VALUES (9001, 90, 'Scenario Customer A', '0500000001'), (9002, 91, 'Scenario Customer B', '0500000002')");
@@ -53,6 +69,10 @@ final class AccountingScenarioTest extends TestCase
         $pdo->exec("INSERT INTO products (id, tenant_id, name, unit, current_stock, min_stock, avg_cost, selling_price) VALUES (9005, 90, 'Scenario Polish', 'pcs', 100, 5, 10, 25)");
         $pdo->exec("INSERT INTO suppliers (id, tenant_id, name) VALUES (9006, 90, 'Scenario Supplier')");
         $pdo->exec("INSERT INTO expense_categories (id, tenant_id, name) VALUES (9007, 90, 'Office rent')");
+        $pdo->exec("INSERT INTO customers (id, tenant_id, name, phone) VALUES (9010, 92, 'VAT Customer', '0500000010'), (9014, 93, 'Custom VAT Customer', '0500000014')");
+        $pdo->exec("INSERT INTO services (id, tenant_id, name, price, commission_percentage) VALUES (9011, 92, 'VAT Wash', 200, 0), (9015, 93, 'Custom VAT Wash', 100, 0)");
+        $pdo->exec("INSERT INTO products (id, tenant_id, name, unit, current_stock, min_stock, avg_cost, selling_price) VALUES (9012, 92, 'VAT Polish', 'pcs', 50, 5, 10, 25)");
+        $pdo->exec("INSERT INTO suppliers (id, tenant_id, name) VALUES (9013, 92, 'VAT Supplier')");
     }
 
     private function asTenant(int $tenantId): void
@@ -293,7 +313,8 @@ final class AccountingScenarioTest extends TestCase
         $this->asTenant(self::T1);
         $base = ['tenant_id' => self::T1, 'supplier_id' => 9006, 'paper_invoice_number' => 'SC-P-X', 'created_by' => self::USER, 'items' => [['product_id' => 9005, 'item_name' => 'x', 'quantity' => 1, 'unit_cost' => 5]]];
 
-        $this->assertContains('فاتورة', [mb_substr($this->expectFailure(fn () => record_purchase($pdo, array_merge($base, ['paper_invoice_number' => ''])), 'missing paper number'), 6, 6)]);
+        $missingPaper = $this->expectFailure(fn () => record_purchase($pdo, array_merge($base, ['paper_invoice_number' => ''])), 'missing paper number');
+        $this->assertTrue(mb_strpos($missingPaper, 'فاتورة المورد الورقية') !== false, 'message must ask for the paper invoice number, got: ' . $missingPaper);
         $this->expectFailure(fn () => record_purchase($pdo, array_merge($base, ['items' => []])), 'no items');
         $this->expectFailure(fn () => record_purchase($pdo, array_merge($base, ['cash_paid' => 999])), 'paid above total');
         $this->expectFailure(fn () => record_purchase($pdo, array_merge($base, ['supplier_id' => 9999])), 'unknown supplier');
@@ -346,10 +367,153 @@ final class AccountingScenarioTest extends TestCase
         $this->expectFailure(fn () => record_inventory_issue($pdo, ['tenant_id' => self::T1, 'created_by' => self::USER, 'items' => [['product_id' => 9005, 'quantity' => 100000]]]), 'issue above stock');
     }
 
+    public function testVatRateConfiguration(): void
+    {
+        $pdo = $this->pdo();
+        $this->assertSame(0.0, tenant_vat_rate($pdo, self::T1));
+        $this->assertSame(15.0, tenant_vat_rate($pdo, self::T3));
+        $this->assertSame(5.0, tenant_vat_rate($pdo, self::T4));
+    }
+
+    public function testVatInvoiceBooksOutputVatAfterDiscount(): void
+    {
+        $pdo = $this->pdo();
+        $this->asTenant(self::T3);
+
+        // Subtotal 300, discount 50 -> taxable 250, VAT 15% = 37.50, total 287.50.
+        $result = create_invoice_transaction($pdo, [
+            'tenant_id' => self::T3,
+            'customer_id' => 9010,
+            'created_by' => self::USER,
+            'invoice_date' => date('Y-m-d'),
+            'items' => [
+                ['type' => 'service', 'id' => 9011, 'name' => 'VAT Wash', 'quantity' => 1, 'price' => 200],
+                ['type' => 'product', 'id' => 9012, 'name' => 'VAT Polish', 'quantity' => 2, 'price' => 50],
+            ],
+            'discount' => 50,
+            'cash_paid' => 287.50,
+            'network_paid' => 0,
+        ]);
+        $id = (int) $result['invoice_id'];
+        self::$state['vatInvoice'] = $id;
+
+        $invoice = $this->row('SELECT total_amount, vat_rate, vat_amount, remaining_credit, status FROM invoices WHERE id = ? AND tenant_id = ?', [$id, self::T3]);
+        $this->assertSame('287.50', number_format((float) $invoice['total_amount'], 2, '.', ''));
+        $this->assertSame('15.00', number_format((float) $invoice['vat_rate'], 2, '.', ''));
+        $this->assertSame('37.50', number_format((float) $invoice['vat_amount'], 2, '.', ''));
+        $this->assertSame('paid', $invoice['status']);
+
+        // Discount lands on services first: 150 services + 100 products + 37.50 VAT.
+        $this->assertBalanced('invoice', $id, self::T3);
+        $p = $this->postings('invoice', $id, self::T3);
+        $this->assertSame(['287.50', '0.00'], $p['1000']);
+        $this->assertSame(['0.00', '150.00'], $p['4000']);
+        $this->assertSame(['0.00', '100.00'], $p['4010']);
+        $this->assertSame(['0.00', '37.50'], $p['2300']);
+
+        $this->expectFailure(fn () => create_invoice_transaction($pdo, [
+            'tenant_id' => self::T3,
+            'customer_id' => 9010,
+            'created_by' => self::USER,
+            'invoice_date' => date('Y-m-d'),
+            'items' => [['type' => 'service', 'id' => 9011, 'name' => 'VAT Wash', 'quantity' => 1, 'price' => 100]],
+            'cash_paid' => 115.01,
+        ]), 'payment above the VAT-inclusive total');
+    }
+
+    public function testVatInvoiceVoidReversesTheVatLine(): void
+    {
+        $pdo = $this->pdo();
+        $this->asTenant(self::T3);
+        $id = self::$state['vatInvoice'] ?? $this->fail('VAT invoice scenario must run first');
+
+        void_invoice_transaction($pdo, $id, 'VAT void scenario', self::USER, self::T3);
+        $this->assertBalanced('invoice_void', $id, self::T3);
+        $p = $this->postings('invoice_void', $id, self::T3);
+        $this->assertSame(['37.50', '0.00'], $p['2300'], 'the reversal must debit output VAT back');
+        $this->assertSame(['0.00', '287.50'], $p['1000']);
+    }
+
+    public function testVatPurchaseBooksInputVatAndSupplierOwesGross(): void
+    {
+        $pdo = $this->pdo();
+        $this->asTenant(self::T3);
+
+        // Net 200, VAT 15% = 30, supplier is owed the gross 230.
+        $result = record_purchase($pdo, [
+            'tenant_id' => self::T3,
+            'supplier_id' => 9013,
+            'paper_invoice_number' => 'SC-VAT-P1',
+            'purchase_date' => date('Y-m-d'),
+            'cash_paid' => 100,
+            'network_paid' => 0,
+            'created_by' => self::USER,
+            'items' => [['product_id' => 9012, 'item_name' => 'VAT Polish', 'quantity' => 10, 'unit_cost' => 20]],
+        ]);
+        $purchaseId = (int) $result['purchase_id'];
+
+        $purchase = $this->row('SELECT total_amount, vat_amount, remaining_amount FROM purchases WHERE id = ?', [$purchaseId]);
+        $this->assertSame('230.00', number_format((float) $purchase['total_amount'], 2, '.', ''));
+        $this->assertSame('30.00', number_format((float) $purchase['vat_amount'], 2, '.', ''));
+        $this->assertSame('130.00', number_format((float) $purchase['remaining_amount'], 2, '.', ''));
+
+        // Inventory carries the net cost only; input VAT is a recoverable asset.
+        $this->assertBalanced('purchase', $purchaseId, self::T3);
+        $p = $this->postings('purchase', $purchaseId, self::T3);
+        $this->assertSame(['200.00', '0.00'], $p['1200']);
+        $this->assertSame(['30.00', '0.00'], $p['1400']);
+        $this->assertSame(['0.00', '100.00'], $p['1000']);
+        $this->assertSame(['0.00', '130.00'], $p['2100']);
+
+        $product = $this->row('SELECT current_stock, avg_cost FROM products WHERE id = 9012', []);
+        $this->assertSame('60.000', number_format((float) $product['current_stock'], 3, '.', ''));
+
+        $pay = record_supplier_payment($pdo, ['tenant_id' => self::T3, 'supplier_id' => 9013, 'purchase_id' => $purchaseId, 'amount' => 130, 'payment_method' => 'cash', 'paid_by' => self::USER]);
+        $this->assertSame('0.00', number_format((float) $pay['remaining_amount'], 2, '.', ''));
+
+        $this->expectFailure(fn () => record_purchase($pdo, [
+            'tenant_id' => self::T3,
+            'supplier_id' => 9013,
+            'paper_invoice_number' => 'SC-VAT-P2',
+            'purchase_date' => date('Y-m-d'),
+            'cash_paid' => 116,
+            'created_by' => self::USER,
+            'items' => [['product_id' => 9012, 'item_name' => 'VAT Polish', 'quantity' => 1, 'unit_cost' => 100]],
+        ]), 'payment above the VAT-inclusive purchase total');
+    }
+
+    public function testCustomVatRateInvoice(): void
+    {
+        $pdo = $this->pdo();
+        $this->asTenant(self::T4);
+
+        $result = create_invoice_transaction($pdo, [
+            'tenant_id' => self::T4,
+            'customer_id' => 9014,
+            'created_by' => self::USER,
+            'invoice_date' => date('Y-m-d'),
+            'items' => [['type' => 'service', 'id' => 9015, 'name' => 'Custom VAT Wash', 'quantity' => 1, 'price' => 100]],
+            'cash_paid' => 0,
+            'network_paid' => 0,
+        ]);
+        $id = (int) $result['invoice_id'];
+
+        $invoice = $this->row('SELECT total_amount, vat_amount, remaining_credit FROM invoices WHERE id = ? AND tenant_id = ?', [$id, self::T4]);
+        $this->assertSame('105.00', number_format((float) $invoice['total_amount'], 2, '.', ''));
+        $this->assertSame('5.00', number_format((float) $invoice['vat_amount'], 2, '.', ''));
+        $this->assertSame('105.00', number_format((float) $invoice['remaining_credit'], 2, '.', ''));
+
+        $this->assertBalanced('invoice', $id, self::T4);
+        $p = $this->postings('invoice', $id, self::T4);
+        $this->assertSame(['105.00', '0.00'], $p['1100']);
+        $this->assertSame(['0.00', '100.00'], $p['4000']);
+        $this->assertSame(['0.00', '5.00'], $p['2300']);
+    }
+
     public function testWholeLedgerIsBalancedPerTenant(): void
     {
         $this->pdo();
-        foreach ([self::T1, self::T2] as $tenant) {
+        foreach ([self::T1, self::T2, self::T3, self::T4] as $tenant) {
             $totals = $this->row('SELECT COALESCE(SUM(jel.debit), 0) AS d, COALESCE(SUM(jel.credit), 0) AS c FROM journal_entry_lines jel WHERE jel.tenant_id = ?', [$tenant]);
             $this->assertSame(number_format((float) $totals['d'], 2, '.', ''), number_format((float) $totals['c'], 2, '.', ''), "tenant {$tenant} ledger is out of balance");
         }
