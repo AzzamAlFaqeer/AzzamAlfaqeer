@@ -37,6 +37,7 @@ function institution_available_setting_columns(PDO $pdo): array
         'require_employee_for_invoice',
         'currency_code',
         'currency_symbol',
+        'vat_rate',
     ];
 
     $available = [];
@@ -198,6 +199,7 @@ $settings = [
     'require_employee_for_invoice' => 0,
     'currency_code' => 'SAR',
     'currency_symbol' => 'ر.س',
+    'vat_rate' => 15.0,
 ];
 $availableColumns = $settingsTableExists ? institution_available_setting_columns($pdo) : [];
 
@@ -247,6 +249,7 @@ try {
                 'require_employee_for_invoice' => 0,
                 'currency_code' => 'SAR',
                 'currency_symbol' => 'ر.س',
+                'vat_rate' => 15.0,
             ];
 
             foreach ($initialValues as $column => $defaultValue) {
@@ -281,6 +284,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $email = trim((string) ($_POST['email'] ?? ''));
     $commercialRegister = trim((string) ($_POST['commercial_register'] ?? ''));
     $taxNumber = trim((string) ($_POST['tax_number'] ?? ''));
+    $vatRate = round((float) ($_POST['vat_rate'] ?? 15), 2);
+    if ($vatRate < 0) {
+        $vatRate = 0.0;
+    }
+    if ($vatRate > 100) {
+        $vatRate = 100.0;
+    }
     $accountingPeriodType = trim((string) ($_POST['accounting_period_type'] ?? 'monthly'));
     $fiscalYearStartMonth = (int) ($_POST['fiscal_year_start_month'] ?? 1);
     $allowOpenPeriods = !empty($_POST['allow_open_periods']) ? 1 : 0;
@@ -353,6 +363,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'logo_path' => $logoPath,
             'currency_code' => trim((string) ($_POST['currency_code'] ?? 'SAR')),
             'currency_symbol' => trim((string) ($_POST['currency_symbol'] ?? 'ر.س')),
+            'vat_rate' => $vatRate,
         ];
 
         $assignments = [];
@@ -410,6 +421,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $settings['logo_path'] = $logoPath;
         $settings['currency_code'] = trim((string) ($_POST['currency_code'] ?? 'SAR'));
         $settings['currency_symbol'] = trim((string) ($_POST['currency_symbol'] ?? 'ر.س'));
+        $settings['vat_rate'] = $vatRate;
     }
 }
 
@@ -466,6 +478,11 @@ include '../../includes/header.php';
                             <div class="col-md-3">
                                 <label class="form-label"><?= institution_text('\u0627\u0644\u0631\u0642\u0645 \u0627\u0644\u0636\u0631\u064a\u0628\u064a') ?></label>
                                 <input type="text" class="form-control" name="tax_number" value="<?= htmlspecialchars($settings['tax_number'] ?? '') ?>" dir="ltr">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">نسبة ضريبة القيمة المضافة %</label>
+                                <input type="number" class="form-control" name="vat_rate" value="<?= htmlspecialchars(number_format((float) ($settings['vat_rate'] ?? 15), 2, '.', '')) ?>" min="0" max="100" step="0.01" dir="ltr" style="max-width: 120px;">
+                                <div class="form-text">تطبق على الفواتير والمشتريات بعد الخصم</div>
                             </div>
                             <div class="col-md-3">
                                 <label class="form-label"><i class="bi bi-currency-exchange me-1"></i> رمز العملة</label>
