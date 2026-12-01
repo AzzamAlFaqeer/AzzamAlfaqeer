@@ -196,9 +196,20 @@ Implemented endpoints:
 - `products`, `services`, `suppliers`, `employees` (list, search, create, update, soft delete)
 - `super_admin`, `annual_closing`, `financial_periods`, `settings`, `backup` (list only), `platform_tenants` (list only)
 
-Answer `501 Not Implemented`, because the workflow posts journal entries and lives in the PHP modules for now:
-`invoices`, `invoice_detail`, `customer_detail`, `customer_car`, `purchases`, `expenses`, `report`.
-The React pages for those areas load but cannot save yet. This is the main open gap between the SPA and the server-rendered app.
+Accounting endpoints, all backed by the same transactions as the PHP modules (balanced journal entries, VAT, tenant isolation, permission checks):
+
+- `invoices`: `GET` list (search, status, date range, customer, `include_void`) and `POST` with `action_type` = `add` (default), `payment`, `reverse_payment`, `void`/`delete`. Invoices are never edited in place: a `POST` with an id and no action answers `405`.
+- `invoice_detail?id=`: invoice, items and payments.
+- `customer_detail?id=`: customer, vehicles, recent invoices and totals. `customer_car`: add, edit or soft delete a vehicle.
+- `purchases`: `GET` list (`data.purchases`) or detail (`?id=`), `POST` with `add`, `payment`, `reverse_payment`, `void`/`delete`.
+- `expenses`: `GET` list (with a `sum` in `meta`), `POST` with `add` (category by `category_id` or by name) and `reverse`/`delete`.
+- `report?type=`: `chart_of_accounts`, `ledger_accounts`, `trial_balance`, `balance_sheet`, `pnl`, `journal`, `ledger`, `daily`, `cash_flow`, `customer_credit`. Every report is computed from the journal.
+
+Error contract: `422` for invalid input, `409` for a business rule (already voided, overpayment), `404` for a record outside the tenant, `403` without permission, `405` for edits to posted documents. Unexpected errors answer `500` with a generic message and are logged, never returned.
+
+Not yet in the JSON API: `pos_checkout`, `expense_transfers`, `customer_statement` and `payroll_report`, which some React pages still call.
+
+Code layout: `api/index.php` authenticates and routes; handlers live in `api/handlers/` (`session`, `customers`, `customer_detail`, `invoices`, `purchases`, `expenses`, `reports`, `admin`, plus shared helpers in `common.php`). The accounting handlers are pure functions returning a status and body, which `tests/Integration/ApiHandlersTest.php` calls directly against PostgreSQL.
 
 See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for details.
 
@@ -294,10 +305,9 @@ The suite needs a PostgreSQL database loaded from `config/database.sql` plus the
 ## Roadmap
 
 - Expand automated test coverage
-- Split the monolithic API controller into dedicated handlers
 - Improve environment bootstrap and deployment automation
 - Add API token or OAuth support for external integrations
-- Implement the invoices, purchases, expenses and reports endpoints in the JSON API
+- Add the remaining React-only endpoints (`pos_checkout`, `expense_transfers`, `customer_statement`, `payroll_report`)
 - Add English UI support and richer public documentation
 
 ## Contributing
