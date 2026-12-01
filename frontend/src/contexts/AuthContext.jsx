@@ -1,6 +1,6 @@
 /* eslint-disable react-hooks/set-state-in-effect */
 import { createContext, useContext, useState, useEffect } from 'react';
-import { getAuthStatus } from '../services/api';
+import { getAuthStatus, setCsrfToken as setApiCsrfToken } from '../services/api';
 
 const AuthContext = createContext(null);
 
@@ -15,6 +15,7 @@ export function AuthProvider({ children }) {
       if (data.authenticated) {
         setUser(data.user);
         setCsrfToken(data.csrf_token || '');
+        setApiCsrfToken(data.csrf_token);
       } else {
         setUser(null);
       }
