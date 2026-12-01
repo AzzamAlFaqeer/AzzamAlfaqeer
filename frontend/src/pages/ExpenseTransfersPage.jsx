@@ -12,8 +12,7 @@ export default function ExpenseTransfersPage() {
   const [form, setForm] = useState({
     amount: '',
     transfer_date: new Date().toISOString().split('T')[0],
-    from_branch: '',
-    to_branch: '',
+    received_by_name: '',
     notes: '',
   });
 
@@ -37,7 +36,7 @@ export default function ExpenseTransfersPage() {
       await api.post('?action=expense_transfers', { ...form, action_type: 'add' });
       setAlert({ type: 'success', message: 'تم إضافة التحويل' });
       setShowForm(false);
-      setForm({ amount: '', transfer_date: new Date().toISOString().split('T')[0], from_branch: '', to_branch: '', notes: '' });
+      setForm({ amount: '', transfer_date: new Date().toISOString().split('T')[0], received_by_name: '', notes: '' });
       const res = await api.get('?action=expense_transfers');
       setTransfers(res.data.data || []);
     } catch (e) {
@@ -49,8 +48,7 @@ export default function ExpenseTransfersPage() {
     { key: 'transfer_number', label: 'رقم التحويل' },
     { key: 'transfer_date', label: 'التاريخ' },
     { key: 'amount', label: 'المبلغ', render: (v) => `${Number(v).toFixed(2)} ر.س` },
-    { key: 'from_branch', label: 'من' },
-    { key: 'to_branch', label: 'إلى' },
+    { key: 'received_by_name', label: 'المستلم' },
     { key: 'notes', label: 'ملاحظات' },
     { key: 'status', label: 'الحالة', render: (v) => {
       const labels = { pending: 'قيد الانتظار', completed: 'مكتمل', cancelled: 'ملغي' };
@@ -78,10 +76,7 @@ export default function ExpenseTransfersPage() {
             <AppInput type="date" label="التاريخ" value={form.transfer_date} onChange={(e) => setForm({ ...form, transfer_date: e.target.value })} />
           </div>
           <div className="mb-3">
-            <AppInput label="من فرع" value={form.from_branch} onChange={(e) => setForm({ ...form, from_branch: e.target.value })} placeholder="الفرع الرئيسي" />
-          </div>
-          <div className="mb-3">
-            <AppInput label="إلى فرع" value={form.to_branch} onChange={(e) => setForm({ ...form, to_branch: e.target.value })} placeholder="حساب البنك" />
+            <AppInput label={<><span>اسم المستلم </span><span className="required-mark">*</span></>} value={form.received_by_name} onChange={(e) => setForm({ ...form, received_by_name: e.target.value })} required />
           </div>
           <div className="mb-3">
             <label className="app-input-wrapper">
