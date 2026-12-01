@@ -103,9 +103,7 @@ function fetch_user_permission_state(PDO $pdo, int $userId, bool $permissionsHas
 
     $allowedModules = [];
     foreach ($stmt->fetchAll() as $row) {
-        if ((int) $row['is_allowed'] === 1) {
-            $allowedModules[] = $row['module_key'];
-        }
+        $allowedModules[] = $row['module_key'];
     }
 
     return $allowedModules;
@@ -247,12 +245,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $role,
                 $isActive,
             ];
+            $updateSql .= ' WHERE id = ?';
+            $updateParams[] = $userId;
             if ($usersHasTenant) {
                 $updateSql .= ' AND tenant_id = ?';
                 $updateParams[] = $tenantId;
             }
-            $updateSql .= ' WHERE id = ?';
-            $updateParams[] = $userId;
 
             $stmt = $pdo->prepare($updateSql);
             $stmt->execute($updateParams);
@@ -392,7 +390,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $insertSql .= ')';
                     $insertStmt = $pdo->prepare($insertSql);
                 }
-                $insertStmt->execute([$userId, $moduleKey, $isAllowed]);
+                $insertStmt->execute(tenant_column_exists($pdo, 'user_permissions', 'tenant_id')
+                    ? [$userId, $moduleKey, $isAllowed, $tenantId]
+                    : [$userId, $moduleKey, $isAllowed]);
             }
 
             if (auth_table_exists($pdo, 'user_permission_audit')) {
