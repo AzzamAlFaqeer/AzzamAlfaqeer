@@ -285,8 +285,8 @@ function seed_tenant_reference_data(PDO $pdo, int $tenantId): array
                 ['4000', 'إيرادات الخدمات', 'revenue'],
                 ['4010', 'إيرادات المنتجات', 'revenue'],
                 ['5000', 'تكلفة المواد المستهلكة', 'expense'],
-                ['5100', 'مصروفات تشغيلية', 'expense'],
-                ['5200', 'مصروفات الرواتب', 'expense'],
+                ['5100', 'مصروفات الرواتب', 'expense'],
+                ['5200', 'مصروفات تشغيلية', 'expense'],
             ];
             $insertAccount = $pdo->prepare('INSERT INTO accounts (tenant_id, account_code, account_name, account_type, is_system, is_active) VALUES (?, ?, ?, ?, 1, 1)');
             foreach ($accounts as $account) {
