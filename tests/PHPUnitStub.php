@@ -92,6 +92,30 @@ abstract class TestCase
         }
     }
 
+    protected function assertNull(mixed $actual, string $message = ''): void
+    {
+        if ($actual !== null) {
+            $this->fail($message !== '' ? $message : 'Failed asserting that value is null.');
+        }
+    }
+
+    protected function assertArrayHasKey(int|string $key, array $array, string $message = ''): void
+    {
+        if (!array_key_exists($key, $array)) {
+            $this->fail($message !== '' ? $message : 'Failed asserting that the array has the key ' . $key . '.');
+        }
+    }
+
+    protected function assertContains(mixed $needle, iterable $haystack, string $message = ''): void
+    {
+        foreach ($haystack as $item) {
+            if ($item === $needle) {
+                return;
+            }
+        }
+        $this->fail($message !== '' ? $message : 'Failed asserting that the haystack contains the value.');
+    }
+
     protected function markTestSkipped(string $message = ''): never
     {
         throw new \RuntimeException('SKIPPED: ' . $message);
