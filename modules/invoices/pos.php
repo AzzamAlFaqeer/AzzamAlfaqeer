@@ -21,6 +21,7 @@ $notesValue = '';
 $discountValue = '0';
 $cashPaidValue = '0';
 $networkPaidValue = '0';
+$vatRateValue = function_exists('tenant_vat_rate') ? tenant_vat_rate($pdo) : 15.0;
 $initialItems = [];
 $centerNoticeType = '';
 $centerNoticeMessage = '';
@@ -359,6 +360,10 @@ include '../../includes/header.php';
                                 <input type="number" class="form-control" name="discount" id="discount" min="0" step="0.01" value="<?php echo htmlspecialchars($discountValue); ?>">
                             </div>
                             <div class="mb-3">
+                                <label class="form-label">ضريبة القيمة المضافة (<span id="displayVatRate"><?php echo number_format($vatRateValue, 2); ?></span>%)</label>
+                                <div class="h5" id="displayVat">0.00 <?= currency_symbol() ?></div>
+                            </div>
+                            <div class="mb-3">
                                 <label class="form-label">إجمالي الفاتورة</label>
                                 <div class="h4 text-primary" id="displayTotal">0.00 <?= currency_symbol() ?></div>
                             </div>
@@ -401,6 +406,7 @@ include '../../includes/header.php';
 let items = <?php echo json_encode($initialItems, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES); ?> || [];
 const requireEmployeeForInvoice = <?php echo $requireEmployeeForInvoice ? 'true' : 'false'; ?>;
 const currencySymbol = <?php echo json_encode(currency_symbol(), JSON_UNESCAPED_UNICODE); ?>;
+const vatRate = <?php echo json_encode((float) $vatRateValue); ?>;
 
 function closeCenterNotice() {
     const notice = document.getElementById('posCenterNotice');
@@ -490,13 +496,16 @@ function renderItems() {
 function calculateTotals() {
     const subtotal = items.reduce((sum, item) => sum + Number(item.total), 0);
     const discount = parseFloat(document.getElementById('discount').value || '0');
-    const total = Math.max(0, subtotal - discount);
+    const net = Math.max(0, subtotal - discount);
+    const vat = Math.round(net * (vatRate / 100) * 100) / 100;
+    const total = Math.round((net + vat) * 100) / 100;
     const cash = parseFloat(document.getElementById('cashPaid').value || '0');
     const network = parseFloat(document.getElementById('networkPaid').value || '0');
     const paid = cash + network;
     const credit = Math.max(0, total - paid);
 
     document.getElementById('displaySubtotal').textContent = subtotal.toFixed(2) + ' ' + currencySymbol;
+    document.getElementById('displayVat').textContent = vat.toFixed(2) + ' ' + currencySymbol;
     document.getElementById('displayTotal').textContent = total.toFixed(2) + ' ' + currencySymbol;
     document.getElementById('displayPaid').textContent = paid.toFixed(2) + ' ' + currencySymbol;
     document.getElementById('displayCredit').textContent = credit.toFixed(2) + ' ' + currencySymbol;

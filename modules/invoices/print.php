@@ -428,6 +428,16 @@ render_report_print_header('فاتورة خدمة', 'رقم الفاتورة: ' 
     </div>
 
     <div class="invoice-doc__summary">
+        <?php if (isset($invoice['vat_amount']) && (float) $invoice['vat_amount'] > 0): ?>
+        <div class="invoice-doc__summary-item">
+            <div class="invoice-doc__summary-label">الإجمالي قبل الضريبة</div>
+            <div class="invoice-doc__summary-value"><?php echo format_amount((float) $invoice['total_amount'] - (float) $invoice['vat_amount']); ?></div>
+        </div>
+        <div class="invoice-doc__summary-item">
+            <div class="invoice-doc__summary-label">ضريبة القيمة المضافة (<?php echo number_format((float) ($invoice['vat_rate'] ?? 0), 2); ?>%)</div>
+            <div class="invoice-doc__summary-value"><?php echo format_amount((float) $invoice['vat_amount']); ?></div>
+        </div>
+        <?php endif; ?>
         <div class="invoice-doc__summary-item">
             <div class="invoice-doc__summary-label">إجمالي الفاتورة</div>
             <div class="invoice-doc__summary-value"><?php echo format_amount((float) ($invoice['total_amount'] ?? 0)); ?></div>
