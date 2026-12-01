@@ -236,8 +236,8 @@ function initialize_platform_tenant_defaults(PDO $pdo, int $tenantId, string $te
             ['4000', 'إيرادات الخدمات', 'revenue'],
             ['4010', 'إيرادات المنتجات', 'revenue'],
             ['5000', 'تكلفة المواد المستهلكة', 'expense'],
-            ['5100', 'مصروفات تشغيلية', 'expense'],
-            ['5200', 'مصروفات الرواتب', 'expense'],
+            ['5100', 'مصروفات الرواتب', 'expense'],
+            ['5200', 'مصروفات تشغيلية', 'expense'],
         ];
         $stmt = $pdo->prepare("
             INSERT INTO accounts (tenant_id, account_code, account_name, account_type, is_system)

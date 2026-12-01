@@ -93,8 +93,8 @@ function ensure_default_accounts(PDO $pdo): void
         ['4000', 'إيرادات الخدمات', 'revenue'],
         ['4010', 'إيرادات المنتجات', 'revenue'],
         ['5000', 'تكلفة المواد المستهلكة', 'expense'],
-        ['5100', 'مصروفات تشغيلية', 'expense'],
-        ['5200', 'مصروفات الرواتب', 'expense'],
+        ['5100', 'مصروفات الرواتب', 'expense'],
+        ['5200', 'مصروفات تشغيلية', 'expense'],
     ];
 
     if (table_has_tenant($pdo, 'accounts')) {
@@ -800,6 +800,14 @@ function create_invoice_transaction(PDO $pdo, array $payload): array
             ];
         }
 
+        if ($discount < 0 || $discount > round($subtotal, 2)) {
+            throw new InvalidArgumentException('قيمة الخصم يجب أن تكون بين صفر وإجمالي الفاتورة.');
+        }
+        // Book revenue net of the discount, so debits (cash, network, receivable) equal credits.
+        $discountOnServices = min($discount, $serviceRevenue);
+        $serviceRevenueNet = round($serviceRevenue - $discountOnServices, 2);
+        $productRevenueNet = round($productRevenue - ($discount - $discountOnServices), 2);
+
         $totalAmount = max(0, round($subtotal - $discount, 2));
         
         if ($totalAmount == 0 && !empty($preparedItems)) {
@@ -951,8 +959,8 @@ function create_invoice_transaction(PDO $pdo, array $payload): array
             ['account_code' => '1000', 'debit' => $cashPaid, 'credit' => 0, 'description' => 'تحصيل نقدي'],
             ['account_code' => '1010', 'debit' => $networkPaid, 'credit' => 0, 'description' => 'تحصيل شبكة'],
             ['account_code' => '1100', 'debit' => $remainingCredit, 'credit' => 0, 'description' => 'ذمة العميل'],
-            ['account_code' => '4000', 'debit' => 0, 'credit' => $serviceRevenue, 'description' => 'إيراد خدمات'],
-            ['account_code' => '4010', 'debit' => 0, 'credit' => $productRevenue, 'description' => 'إيراد منتجات'],
+            ['account_code' => '4000', 'debit' => 0, 'credit' => $serviceRevenueNet, 'description' => 'إيراد خدمات'],
+            ['account_code' => '4010', 'debit' => 0, 'credit' => $productRevenueNet, 'description' => 'إيراد منتجات'],
         ]);
         if (!$journalEntryId) {
             throw new RuntimeException('فشل إنشاء القيد المحاسبي للفاتورة');
@@ -1260,15 +1268,15 @@ function record_purchase(PDO $pdo, array $payload): array
     $paperInvoiceFile = $payload['paper_invoice_pdf'] ?? null;
 
     if ($paperInvoiceNumber === '') {
-        throw new InvalidArgumentException('يجب تحديد العميل.');
+        throw new InvalidArgumentException('يجب إدخال رقم فاتورة المورد الورقية.');
     }
 
     if (empty($items) || !is_array($items)) {
-        throw new InvalidArgumentException('يجب تحديد جهة السداد أو المستلم.');
+        throw new InvalidArgumentException('يجب إضافة صنف واحد على الأقل إلى فاتورة الشراء.');
     }
 
     if ($supplierId && !entity_belongs_to_tenant($pdo, 'suppliers', $supplierId, $tenantId)) {
-        throw new InvalidArgumentException('طريقة سداد العميل غير صالحة.');
+        throw new InvalidArgumentException('المورد المحدد لا يتبع المؤسسة الحالية.');
     }
 
     $storedPdfPath = null;
@@ -1281,19 +1289,19 @@ function record_purchase(PDO $pdo, array $payload): array
         foreach ($items as $item) {
             $productId = (int) ($item['product_id'] ?? 0);
             if ($productId > 0 && !entity_belongs_to_tenant($pdo, 'products', $productId, $tenantId)) {
-        throw new InvalidArgumentException('يجب تحديد الفواتير المراد سدادها.');
+        throw new InvalidArgumentException('أحد المنتجات لا يتبع المؤسسة الحالية.');
             }
             $quantity = (float) ($item['quantity'] ?? 0);
             $unitCost = (float) ($item['unit_cost'] ?? 0);
             if ($quantity <= 0 || $unitCost < 0) {
-        throw new InvalidArgumentException('يجب إدخال مبالغ صحيحة على الأقل لفاتورة واحدة.');
+        throw new InvalidArgumentException('كمية الصنف يجب أن تكون أكبر من صفر وتكلفة الوحدة غير سالبة.');
             }
             $totalAmount += round($quantity * $unitCost, 2);
         }
 
         $paidAmount = round($cashPaid + $networkPaid, 2);
         if ($paidAmount > $totalAmount) {
-        throw new InvalidArgumentException('العميل غير موجود.');
+        throw new InvalidArgumentException('إجمالي المبلغ المدفوع أكبر من إجمالي فاتورة الشراء.');
         }
 
         $remainingAmount = round($totalAmount - $paidAmount, 2);
@@ -1310,7 +1318,7 @@ function record_purchase(PDO $pdo, array $payload): array
 
         if (is_array($paperInvoiceFile) && !empty($paperInvoiceFile['name']) && (int) ($paperInvoiceFile['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             if ((int) ($paperInvoiceFile['error'] ?? UPLOAD_ERR_OK) !== UPLOAD_ERR_OK) {
-        throw new RuntimeException('حساب ذمم العملاء غير موجود.');
+        throw new RuntimeException('تعذر رفع ملف PDF لفاتورة الشراء.');
             }
 
             $uploadDir = dirname(__DIR__) . DIRECTORY_SEPARATOR . 'uploads' . DIRECTORY_SEPARATOR . 'purchases';
@@ -1549,7 +1557,7 @@ function record_supplier_payment(PDO $pdo, array $payload): array
             'entry_date' => date('Y-m-d H:i:s'),
             'reference_type' => 'supplier_payment',
             'reference_id' => $supplierPaymentId,
-            'description' => 'سداد دفعة من المستلم حساب ' . $purchase['purchase_number'],
+            'description' => 'سداد دفعة للمورد عن الشراء ' . $purchase['purchase_number'],
             'created_by' => $paidBy,
         ], [
             ['account_code' => '2100', 'debit' => $amount, 'credit' => 0, 'description' => 'تسديد ذمة المورد'],
@@ -3612,7 +3620,7 @@ function reverse_expense_transaction(PDO $pdo, int $expenseId, string $reason, i
             throw new RuntimeException('المصروف غير موجود.');
         }
         if ((int) ($expense['is_void'] ?? 0) === 1) {
-            throw new RuntimeException('هذا المصروف غير موجود أو ملغي.');
+            throw new RuntimeException('تم إلغاء هذا المصروف مسبقًا.');
         }
 
         $expenseAccount = get_expense_account_code((string) ($expense['category_name'] ?? ''), (string) ($expense['description'] ?? ''));
@@ -3681,13 +3689,13 @@ function reverse_customer_payment_transaction(PDO $pdo, int $paymentId, string $
         $stmt->execute($params);
         $payment = $stmt->fetch();
         if (!$payment) {
-            throw new RuntimeException('تعذر فصل سداد المبلغ عن وضع الفاتورة.');
+            throw new RuntimeException('الدفعة غير موجودة.');
         }
         if ((int) ($payment['is_void'] ?? 0) === 1) {
-            throw new RuntimeException('الفاتورة لم تتم معالجتها بعد.');
+            throw new RuntimeException('تم عكس هذه الدفعة مسبقًا.');
         }
         if ((int) ($payment['general_receipt_voucher_id'] ?? 0) > 0) {
-            throw new RuntimeException('تم الإبراز بنجاح. جارٍ إنشاء القيد المحاسبي.');
+            throw new RuntimeException('هذه الدفعة مرتبطة بسند قبض: اعكس السند بدلاً من الدفعة.');
         }
 
         $column = $payment['payment_method'] === 'cash' ? 'cash_paid' : 'network_paid';
@@ -3727,7 +3735,7 @@ function reverse_customer_payment_transaction(PDO $pdo, int $paymentId, string $
             'entry_date' => date('Y-m-d H:i:s'),
             'reference_type' => 'customer_payment_reverse',
             'reference_id' => $paymentId,
-            'description' => 'تحصيل مبلغ عن العميل بسند قبض ' . $payment['invoice_number'],
+            'description' => 'عكس سداد عميل عن الفاتورة ' . $payment['invoice_number'],
             'created_by' => $voidedBy,
         ], [
             ['account_code' => '1100', 'debit' => (float) $payment['amount'], 'credit' => 0, 'description' => 'إثبات ذمة العميل'],
@@ -3877,7 +3885,7 @@ function void_invoice_transaction(PDO $pdo, int $invoiceId, string $reason, int 
             throw new RuntimeException('تعذر مطابقة الفاتورة.');
         }
         if ((int) ($invoice['is_void'] ?? 0) === 1) {
-            throw new RuntimeException('لم تتم تسوية المطلب بعد.');
+            throw new RuntimeException('الفاتورة ملغاة مسبقًا.');
         }
 
         $checkPaymentsSql = "SELECT COUNT(*) FROM customer_payments WHERE invoice_id = ? AND COALESCE(is_void, 0) = 0";
@@ -3889,7 +3897,7 @@ function void_invoice_transaction(PDO $pdo, int $invoiceId, string $reason, int 
         $checkPayments = $pdo->prepare($checkPaymentsSql);
         $checkPayments->execute($checkPaymentsParams);
         if ((int) $checkPayments->fetchColumn() > 0) {
-            throw new RuntimeException('لا يوجد عند متبقي للتسوية بعد المراكمة.');
+            throw new RuntimeException('لا يمكن إلغاء فاتورة عليها دفعات سداد. اعكس الدفعات أولاً.');
         }
 
         $itemsSql = "SELECT item_type, total_price FROM invoice_items WHERE invoice_id = ?";
@@ -3910,20 +3918,39 @@ function void_invoice_transaction(PDO $pdo, int $invoiceId, string $reason, int 
             }
         }
 
+        // Reverse the original invoice entry line by line so the reversal always balances,
+        // including invoices that carried a discount.
+        $origStmt = $pdo->prepare("SELECT je.id AS entry_id, a.account_code, jel.debit, jel.credit FROM journal_entries je JOIN journal_entry_lines jel ON jel.journal_entry_id = je.id JOIN accounts a ON a.id = jel.account_id WHERE je.reference_type = 'invoice' AND je.reference_id = ? AND je.tenant_id = ? AND je.reversal_of_entry_id IS NULL ORDER BY je.id, jel.id");
+        $origStmt->execute([$invoiceId, $tenantId]);
+        $origLines = $origStmt->fetchAll(PDO::FETCH_ASSOC);
+        $reversalOf = null;
+        if ($origLines) {
+            $reversalLines = [];
+            foreach ($origLines as $origLine) {
+                $reversalLines[] = ['account_code' => $origLine['account_code'], 'debit' => (float) $origLine['credit'], 'credit' => (float) $origLine['debit'], 'description' => 'عكس قيد الفاتورة'];
+            }
+            $reversalOf = (int) $origLines[0]['entry_id'];
+        } else {
+            // No original entry found (legacy data): rebuild it from the invoice, net of the discount.
+            $legacyDiscount = (float) ($invoice['discount'] ?? 0);
+            $discountOnServices = min($legacyDiscount, $serviceRevenue);
+            $reversalLines = [
+                ['account_code' => '4000', 'debit' => round($serviceRevenue - $discountOnServices, 2), 'credit' => 0, 'description' => 'إيراد الخدمات'],
+                ['account_code' => '4010', 'debit' => round($productRevenue - ($legacyDiscount - $discountOnServices), 2), 'credit' => 0, 'description' => 'إيراد المنتجات'],
+                ['account_code' => '1000', 'debit' => 0, 'credit' => (float) $invoice['cash_paid'], 'description' => 'تحصيل نقدي'],
+                ['account_code' => '1010', 'debit' => 0, 'credit' => (float) $invoice['network_paid'], 'description' => 'تحصيل شبكي'],
+                ['account_code' => '1100', 'debit' => 0, 'credit' => (float) $invoice['remaining_credit'], 'description' => 'ذمة العميل'],
+            ];
+        }
         create_journal_entry($pdo, [
             'tenant_id' => $tenantId,
             'entry_date' => date('Y-m-d H:i:s'),
             'reference_type' => 'invoice_void',
             'reference_id' => $invoiceId,
-            'description' => 'سداد راتب الموظف ' . $invoice['invoice_number'],
+            'description' => 'إلغاء فاتورة ' . $invoice['invoice_number'],
             'created_by' => $voidedBy,
-        ], [
-            ['account_code' => '4000', 'debit' => $serviceRevenue, 'credit' => 0, 'description' => 'إيراد الخدمات'],
-            ['account_code' => '4010', 'debit' => $productRevenue, 'credit' => 0, 'description' => 'إيراد المنتجات'],
-            ['account_code' => '1000', 'debit' => 0, 'credit' => (float) $invoice['cash_paid'], 'description' => 'تحصيل نقدي'],
-            ['account_code' => '1010', 'debit' => 0, 'credit' => (float) $invoice['network_paid'], 'description' => 'تحصيل شبكي'],
-            ['account_code' => '1100', 'debit' => 0, 'credit' => (float) $invoice['remaining_credit'], 'description' => 'ذمة العميل'],
-        ]);
+            'reversal_of_entry_id' => $reversalOf,
+        ], $reversalLines);
 
         $updateSql = "UPDATE invoices SET is_void = 1, void_reason = ?, voided_at = NOW(), voided_by = ?, credit_amount = 0, remaining_credit = 0 WHERE id = ?";
         $updateParams = [$reason, $voidedBy, $invoiceId];
