@@ -207,9 +207,14 @@ Accounting endpoints, all backed by the same transactions as the PHP modules (ba
 
 Error contract: `422` for invalid input, `409` for a business rule (already voided, overpayment), `404` for a record outside the tenant, `403` without permission, `405` for edits to posted documents. Unexpected errors answer `500` with a generic message and are logged, never returned.
 
-Not yet in the JSON API: `pos_checkout`, `expense_transfers`, `customer_statement` and `payroll_report`, which some React pages still call.
+- `pos_checkout`: `POST` a POS cart (`items` with `service_id`, `qty`, `price`, plus customer, plate, discount, cash and network amounts). It creates the same invoice as `invoices`, and the plate creates or reuses the customer vehicle.
+- `expense_transfers`: cash-to-network transfers. `GET` list, `POST` with `add` (`amount`, `transfer_date`, `received_by_name`, `notes`) or `reverse`.
+- `customer_statement?id=&date_from=&date_to=`: customer, open balance, invoices and payments in the range.
+- `payroll_report?month=YYYY-MM`: one row per employee from posted salary payments. Salary payments themselves are still posted from the PHP payroll module.
 
-Code layout: `api/index.php` authenticates and routes; handlers live in `api/handlers/` (`session`, `customers`, `customer_detail`, `invoices`, `purchases`, `expenses`, `reports`, `admin`, plus shared helpers in `common.php`). The accounting handlers are pure functions returning a status and body, which `tests/Integration/ApiHandlersTest.php` calls directly against PostgreSQL.
+All the endpoints the React pages call now answer; none returns `501`.
+
+Code layout: `api/index.php` authenticates and routes; handlers live in `api/handlers/` (`session`, `customers`, `customer_detail`, `invoices`, `purchases`, `expenses`, `reports`, `operations`, `admin`, plus shared helpers in `common.php`). The accounting handlers are pure functions returning a status and body, which `tests/Integration/ApiHandlersTest.php` calls directly against PostgreSQL.
 
 See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for details.
 
@@ -307,7 +312,7 @@ The suite needs a PostgreSQL database loaded from `config/database.sql` plus the
 - Expand automated test coverage
 - Improve environment bootstrap and deployment automation
 - Add API token or OAuth support for external integrations
-- Add the remaining React-only endpoints (`pos_checkout`, `expense_transfers`, `customer_statement`, `payroll_report`)
+- Post salary payments and advances from the JSON API (payroll is read-only there today)
 - Add English UI support and richer public documentation
 
 ## Contributing
