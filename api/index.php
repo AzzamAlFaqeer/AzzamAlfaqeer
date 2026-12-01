@@ -5,7 +5,7 @@
  */
 header('Content-Type: application/json; charset=UTF-8');
 header('Access-Control-Allow-Methods: GET, POST, OPTIONS');
-header('Access-Control-Allow-Headers: Content-Type, Authorization');
+header('Access-Control-Allow-Headers: Content-Type, Authorization, X-CSRF-Token');
 
 $allowedOrigin = trim((string) (function_exists('app_env') ? app_env('APP_ALLOWED_ORIGIN', '') : getenv('APP_ALLOWED_ORIGIN')));
 $requestOrigin = trim((string) ($_SERVER['HTTP_ORIGIN'] ?? ''));
@@ -22,6 +22,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
 require_once __DIR__ . '/../config/database.php';
 require_once __DIR__ . '/../includes/auth.php';
 require_once __DIR__ . '/../includes/functions.php';
+require_once __DIR__ . '/master_data.php';
 
 if (!is_logged_in()) {
     http_response_code(401);
@@ -33,6 +34,13 @@ require_tenant();
 $tenantId = current_tenant_id();
 $action = $_GET['action'] ?? '';
 $method = $_SERVER['REQUEST_METHOD'];
+
+// Every state-changing request must carry the session CSRF token (X-CSRF-Token header).
+if ($method !== 'GET' && $method !== 'HEAD' && !verify_csrf_token($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null)) {
+    http_response_code(403);
+    echo json_encode(['success' => false, 'error' => 'Invalid or missing CSRF token']);
+    exit;
+}
 
 function jsonResponse($success, $data = null, $error = null, $meta = null) {
     $response = ['success' => $success];
@@ -191,7 +199,7 @@ try {
                 }
                 if ($search !== '') {
                     $like = '%' . $search . '%';
-                    $searchSql = '(c.name LIKE ? OR c.phone LIKE ?';
+                    $searchSql = '(c.name ILIKE ? OR c.phone ILIKE ?';
                     $searchParams = [$like, $like];
                     if (auth_table_exists($pdo, 'customer_cars')) {
                         $searchSql .= ' OR EXISTS (SELECT 1 FROM customer_cars cc WHERE cc.customer_id = c.id AND cc.is_active = 1';
@@ -199,7 +207,7 @@ try {
                             $searchSql .= ' AND cc.tenant_id = ?';
                             $searchParams[] = $tenantId;
                         }
-                        $searchSql .= ' AND cc.plate_number LIKE ?)';
+                        $searchSql .= ' AND cc.plate_number ILIKE ?)';
                         $searchParams[] = $like;
                     }
                     $searchSql .= ')';
@@ -224,7 +232,7 @@ try {
 
                 jsonResponse(true, $customers, null, ['total' => $totalRecords, 'page' => $page, 'perPage' => $perPage]);
             } else {
-                $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+                $input = api_input();
                 $actionType = $input['action_type'] ?? ($input['action'] ?? 'add');
                 if ($actionType === 'delete') {
                     $id = (int) ($input['id'] ?? 0);
@@ -283,7 +291,7 @@ try {
             $saTenants = [];
             try {
                 if (auth_table_exists($pdo, 'tenants')) {
-                    $saTenants = $pdo->query("SELECT id, name, code, plan, is_active, created_at FROM tenants ORDER BY created_at DESC")->fetchAll();
+                    $saTenants = $pdo->query("SELECT id, name, slug AS code, status, (status = 'active') AS is_active, created_at FROM tenants ORDER BY created_at DESC")->fetchAll();
                     $saStats['total_tenants'] = count($saTenants);
                     $saStats['active_tenants'] = count(array_filter($saTenants, fn($t) => $t['is_active']));
                 }
@@ -316,7 +324,7 @@ try {
                 } catch (Throwable $e) { /* empty */ }
                 jsonResponse(true, $closures);
             } else {
-                $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+                $input = api_input();
                 if (auth_table_exists($pdo, 'annual_closures')) {
                     $year = (int) ($input['year'] ?? date('Y'));
                     $revStmt = $pdo->prepare("SELECT COALESCE(SUM(total_amount), 0) AS rev FROM invoices WHERE tenant_id = ? AND COALESCE(is_void, 0) = 0 AND EXTRACT(YEAR FROM invoice_date) = ?");
@@ -346,7 +354,7 @@ try {
                 } catch (Throwable $e) { /* empty */ }
                 jsonResponse(true, $periods);
             } else {
-                $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+                $input = api_input();
                 $actionType = $input['action_type'] ?? 'add';
                 if ($actionType === 'add' && auth_table_exists($pdo, 'accounting_periods')) {
                     $pdo->prepare("INSERT INTO accounting_periods (tenant_id, name, start_date, end_date, is_closed) VALUES (?, ?, ?, ?, 0)")->execute([$tenantId, $input['name'], $input['start_date'], $input['end_date']]);
@@ -387,18 +395,14 @@ try {
                 } catch (Throwable $e) { /* empty */ }
                 jsonResponse(true, $backups);
             } else {
-                $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
+                $input = api_input();
                 $actionType = $input['action_type'] ?? 'create';
-                if ($actionType === 'create' && auth_table_exists($pdo, 'system_backups')) {
-                    $backupFile = 'backup_' . date('Y-m-d_His') . '.sql';
-                    try {
-                        $pdo->prepare("INSERT INTO system_backups (tenant_id, filename, status, created_by) VALUES (?, ?, 'completed', ?)")->execute([$tenantId, $backupFile, $_SESSION['user_id']]);
-                        jsonResponse(true, null, null, ['message' => 'تم إنشاء النسخة الاحتياطية', 'filename' => $backupFile]);
-                    } catch (Throwable $e) {
-                        jsonResponse(false, null, $e->getMessage());
-                    }
-                } elseif ($actionType === 'restore' && auth_table_exists($pdo, 'system_backups')) {
-                    jsonResponse(true, null, null, ['message' => 'تمت عملية الاستعادة']);
+                if ($actionType === 'create' || $actionType === 'restore') {
+                    // The old code recorded a "completed" backup row without creating a file and
+                    // reported restores as done without restoring. Use settings/backup.php, which
+                    // runs the real backup service.
+                    http_response_code(501);
+                    jsonResponse(false, null, 'Backup and restore are not available through the JSON API: use the backup page');
                 } else {
                     jsonResponse(false, null, 'Invalid backup action');
                 }
@@ -421,15 +425,31 @@ try {
                 } catch (Throwable $e) { /* empty */ }
                 jsonResponse(true, $tenants);
             } else {
-                $input = json_decode(file_get_contents('php://input'), true) ?? $_POST;
-                if (auth_table_exists($pdo, 'tenants')) {
-                    $stmt = $pdo->prepare("INSERT INTO tenants (name, code, email, phone, plan, is_active) VALUES (?, ?, ?, ?, ?, ?)");
-                    $stmt->execute([$input['name'], $input['code'], $input['email'], $input['phone'], $input['plan'] ?? 'basic', $input['is_active'] ? 1 : 0]);
-                    jsonResponse(true, null, null, ['message' => 'تم إضافة المؤسسة']);
-                } else {
-                    jsonResponse(false, null, 'Table not found');
-                }
+                $input = api_input();
+                // The old insert named columns that do not exist (code, plan, email, phone, is_active)
+                // and always failed. Tenant creation needs schema bootstrap, so it stays in super_admin/tenants.php.
+                http_response_code(501);
+                jsonResponse(false, null, 'Tenant creation is not available through the JSON API: use the super admin tenants page');
             }
+            break;
+
+        case 'products':
+        case 'services':
+        case 'suppliers':
+        case 'employees':
+            handle_master_data($pdo, $action, (int) $tenantId, $method);
+            break;
+
+        case 'invoices':
+        case 'invoice_detail':
+        case 'customer_detail':
+        case 'customer_car':
+        case 'purchases':
+        case 'expenses':
+        case 'report':
+            // Accounting-bound workflows live in the PHP modules, which post journal entries.
+            http_response_code(501);
+            echo json_encode(['success' => false, 'error' => 'Not implemented in the JSON API yet: use the PHP module for this workflow']);
             break;
 
         default:
