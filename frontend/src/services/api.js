@@ -9,6 +9,18 @@ const api = axios.create({
   timeout: 15000,
 });
 
+let csrfToken = '';
+export const setCsrfToken = (token) => {
+  csrfToken = token || '';
+};
+
+api.interceptors.request.use((config) => {
+  if (csrfToken && config.method && config.method.toLowerCase() !== 'get') {
+    config.headers['X-CSRF-Token'] = csrfToken;
+  }
+  return config;
+});
+
 api.interceptors.response.use(
   (res) => res,
   (err) => {
