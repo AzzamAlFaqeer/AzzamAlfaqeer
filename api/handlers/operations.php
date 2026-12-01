@@ -156,7 +156,14 @@ function api_payroll_report(PDO $pdo, int $tenantId, string $method, array $quer
         return api_ok([]);
     }
 
-    $penalties = column_exists($pdo, 'employee_salary_payments', 'penalties_deducted') ? 'sp.penalties_deducted' : '0';
+    if (column_exists($pdo, 'employee_salary_payments', 'penalties_deducted')) {
+        $penalties = 'sp.penalties_deducted';
+    } elseif (table_exists($pdo, 'employee_salary_penalty_settlements')) {
+        // The payment row has no penalty column; the settlements table records what was deducted.
+        $penalties = '(SELECT COALESCE(SUM(ps.amount), 0) FROM employee_salary_penalty_settlements ps WHERE ps.salary_payment_id = sp.id AND ps.tenant_id = sp.tenant_id)';
+    } else {
+        $penalties = '0';
+    }
     $stmt = $pdo->prepare("
         SELECT e.id AS employee_id, e.name AS employee_name,
                COALESCE(SUM(sp.base_salary_amount), 0) AS base_salary,
