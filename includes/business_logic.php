@@ -3622,6 +3622,12 @@ function reverse_employee_salary_payment(PDO $pdo, int $salaryPaymentId, string 
         if ($remainingAmount > 0) {
             $journalLines[] = ['account_code' => '2200', 'debit' => $remainingAmount, 'credit' => 0, 'description' => 'عكس الجزء غير المسلم من الراتب'];
         }
+        // Penalties are not stored on the payment row; they are what the original entry
+        // credited to 5100 beyond the paid, advance and unpaid parts of the gross amount.
+        $penaltiesDeducted = round($grossAmount - $actualPaidAmount - $advancesDeducted - $remainingAmount, 2);
+        if ($penaltiesDeducted > 0) {
+            $journalLines[] = ['account_code' => '5100', 'debit' => $penaltiesDeducted, 'credit' => 0, 'description' => 'عكس خصم غرامات وغياب من راتب الموظف'];
+        }
         if ($grossAmount > 0) {
             $journalLines[] = ['account_code' => '5100', 'debit' => 0, 'credit' => $grossAmount, 'description' => 'عكس مصروف الرواتب والعمولات'];
         }
