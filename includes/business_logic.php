@@ -86,9 +86,11 @@ function ensure_default_accounts(PDO $pdo): void
         ['1200', 'المخزون', 'asset'],
         ['1200-AD', 'مجمع الإهلاك', 'asset'],
         ['1300', 'سلف الموظفين', 'asset'],
+        ['1400', 'ضريبة القيمة المضافة القابلة للاسترداد', 'asset'],
         ['1500', 'الأصول الثابتة', 'asset'],
         ['2100', 'ذمم الموردين', 'liability'],
         ['2200', 'مستحقات الرواتب', 'liability'],
+        ['2300', 'ضريبة القيمة المضافة المستحقة', 'liability'],
         ['3000', 'حقوق الملكية', 'equity'],
         ['4000', 'إيرادات الخدمات', 'revenue'],
         ['4010', 'إيرادات المنتجات', 'revenue'],
@@ -808,12 +810,11 @@ function create_invoice_transaction(PDO $pdo, array $payload): array
         $serviceRevenueNet = round($serviceRevenue - $discountOnServices, 2);
         $productRevenueNet = round($productRevenue - ($discount - $discountOnServices), 2);
 
-        $totalAmount = max(0, round($subtotal - $discount, 2));
-        
-        if ($totalAmount == 0 && !empty($preparedItems)) {
-            $recalculatedSubtotal = array_sum(array_column($preparedItems, 'total'));
-            $totalAmount = max(0, round($recalculatedSubtotal - $discount, 2));
-        }
+        // Saudi VAT: the discount reduces the taxable base before VAT is added.
+        $vatRate = tenant_vat_rate($pdo, $tenantId);
+        $netAmount = round($subtotal - $discount, 2);
+        $vatAmount = round($netAmount * ($vatRate / 100), 2);
+        $totalAmount = round($netAmount + $vatAmount, 2);
         
         $paidAmount = round($cashPaid + $networkPaid, 2);
 
@@ -874,6 +875,14 @@ function create_invoice_transaction(PDO $pdo, array $payload): array
         if ($hasInvoiceDateColumn) {
             $invoiceColumns[] = 'invoice_date';
             $invoiceValues[] = $invoiceDate;
+        }
+        if (column_exists($pdo, 'invoices', 'vat_rate')) {
+            $invoiceColumns[] = 'vat_rate';
+            $invoiceValues[] = $vatRate;
+        }
+        if (column_exists($pdo, 'invoices', 'vat_amount')) {
+            $invoiceColumns[] = 'vat_amount';
+            $invoiceValues[] = $vatAmount;
         }
         $stmt = $pdo->prepare("
             INSERT INTO invoices (" . implode(', ', $invoiceColumns) . ")
@@ -961,6 +970,7 @@ function create_invoice_transaction(PDO $pdo, array $payload): array
             ['account_code' => '1100', 'debit' => $remainingCredit, 'credit' => 0, 'description' => 'ذمة العميل'],
             ['account_code' => '4000', 'debit' => 0, 'credit' => $serviceRevenueNet, 'description' => 'إيراد خدمات'],
             ['account_code' => '4010', 'debit' => 0, 'credit' => $productRevenueNet, 'description' => 'إيراد منتجات'],
+            ['account_code' => '2300', 'debit' => 0, 'credit' => $vatAmount, 'description' => 'ضريبة القيمة المضافة على المبيعات'],
         ]);
         if (!$journalEntryId) {
             throw new RuntimeException('فشل إنشاء القيد المحاسبي للفاتورة');
@@ -993,6 +1003,8 @@ function create_invoice_transaction(PDO $pdo, array $payload): array
                 'employee_id' => $employeeId,
                 'subtotal' => $subtotal,
                 'discount' => $discount,
+                'vat_rate' => $vatRate,
+                'vat_amount' => $vatAmount,
                 'total_amount' => $totalAmount,
                 'cash_paid' => $cashPaid,
                 'network_paid' => $networkPaid,
@@ -1041,6 +1053,54 @@ function tenant_requires_employee_for_invoice(PDO $pdo, ?int $tenantId = null): 
     $value = $stmt->fetchColumn();
 
     return (int) $value === 1;
+}
+
+/**
+ * Tenant VAT rate in percent (Saudi default 15). Configurable per tenant via
+ * institution_settings.vat_rate; falls back to 15 when the column is missing.
+ */
+function tenant_vat_rate(PDO $pdo, ?int $tenantId = null): float
+{
+    $tenantId = tenant_runtime_id($tenantId);
+    if ($tenantId <= 0) {
+        return 15.0;
+    }
+
+    if (!auth_table_exists($pdo, 'institution_settings')) {
+        return 15.0;
+    }
+
+    if (!column_exists($pdo, 'institution_settings', 'vat_rate')) {
+        return 15.0;
+    }
+
+    $sql = 'SELECT vat_rate FROM institution_settings';
+    $params = [];
+
+    if (column_exists($pdo, 'institution_settings', 'tenant_id')) {
+        $sql .= ' WHERE tenant_id = ?';
+        $params[] = $tenantId;
+    }
+
+    $sql .= ' ORDER BY id ASC LIMIT 1';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+    $value = $stmt->fetchColumn();
+
+    if ($value === false || $value === null) {
+        return 15.0;
+    }
+
+    $rate = (float) $value;
+    if ($rate < 0) {
+        return 0.0;
+    }
+    if ($rate > 100) {
+        return 100.0;
+    }
+
+    return $rate;
 }
 
 function record_customer_payment(PDO $pdo, array $payload): array
@@ -1163,7 +1223,18 @@ function record_customer_payment(PDO $pdo, array $payload): array
         $updatedInvoice = recalculate_invoice_balance($pdo, $invoiceId, $tenantId);
 
         if (table_exists($pdo, 'receipt_vouchers')) {
-            $receiptNumber = 'RCPT-' . date('Ymd') . '-' . str_pad((string) $invoiceId, 4, '0', STR_PAD_LEFT);
+            // A receipt number must be unique per tenant: append the per-invoice
+            // sequence so a second payment on the same invoice gets its own number.
+            $receiptBase = 'RCPT-' . date('Ymd') . '-' . str_pad((string) $invoiceId, 4, '0', STR_PAD_LEFT);
+            $receiptSeqSql = "SELECT COUNT(*) FROM receipt_vouchers WHERE receipt_number LIKE ?";
+            $receiptSeqParams = [$receiptBase . '%'];
+            if (table_has_tenant($pdo, 'receipt_vouchers')) {
+                $receiptSeqSql .= " AND tenant_id = ?";
+                $receiptSeqParams[] = $tenantId;
+            }
+            $receiptSeqStmt = $pdo->prepare($receiptSeqSql);
+            $receiptSeqStmt->execute($receiptSeqParams);
+            $receiptNumber = $receiptBase . '-' . ((int) $receiptSeqStmt->fetchColumn() + 1);
             if (table_has_tenant($pdo, 'receipt_vouchers')) {
                 $receiptStmt = $pdo->prepare("
                     INSERT INTO receipt_vouchers (
@@ -1299,6 +1370,13 @@ function record_purchase(PDO $pdo, array $payload): array
             $totalAmount += round($quantity * $unitCost, 2);
         }
 
+        // Saudi VAT on purchases: input VAT is recoverable, so inventory stays at net
+        // cost while the supplier is owed the gross amount (net + VAT).
+        $vatRate = tenant_vat_rate($pdo, $tenantId);
+        $netAmount = round($totalAmount, 2);
+        $vatAmount = round($netAmount * ($vatRate / 100), 2);
+        $totalAmount = round($netAmount + $vatAmount, 2);
+
         $paidAmount = round($cashPaid + $networkPaid, 2);
         if ($paidAmount > $totalAmount) {
         throw new InvalidArgumentException('إجمالي المبلغ المدفوع أكبر من إجمالي فاتورة الشراء.');
@@ -1306,13 +1384,22 @@ function record_purchase(PDO $pdo, array $payload): array
 
         $remainingAmount = round($totalAmount - $paidAmount, 2);
 
-        if (table_has_tenant($pdo, 'purchases')) {
-            $headerStmt = $pdo->prepare("INSERT INTO purchases (tenant_id, purchase_number, paper_invoice_number, paper_invoice_pdf, supplier_id, purchase_date, received_date, total_amount, cash_paid, network_paid, remaining_amount, payment_method, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $headerStmt->execute([$tenantId, $purchaseNumber, $paperInvoiceNumber ?: null, null, $supplierId, $purchaseDate, $receivedDate, $totalAmount, $cashPaid, $networkPaid, $remainingAmount, $paymentMethod, $notes, $createdBy]);
-        } else {
-            $headerStmt = $pdo->prepare("INSERT INTO purchases (purchase_number, paper_invoice_number, paper_invoice_pdf, supplier_id, purchase_date, received_date, total_amount, cash_paid, network_paid, remaining_amount, payment_method, notes, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $headerStmt->execute([$purchaseNumber, $paperInvoiceNumber ?: null, null, $supplierId, $purchaseDate, $receivedDate, $totalAmount, $cashPaid, $networkPaid, $remainingAmount, $paymentMethod, $notes, $createdBy]);
+        $purchaseColumns = ['purchase_number', 'paper_invoice_number', 'paper_invoice_pdf', 'supplier_id', 'purchase_date', 'received_date', 'total_amount', 'cash_paid', 'network_paid', 'remaining_amount', 'payment_method', 'notes', 'created_by'];
+        $purchaseValues = [$purchaseNumber, $paperInvoiceNumber ?: null, null, $supplierId, $purchaseDate, $receivedDate, $totalAmount, $cashPaid, $networkPaid, $remainingAmount, $paymentMethod, $notes, $createdBy];
+        if (column_exists($pdo, 'purchases', 'vat_rate')) {
+            $purchaseColumns[] = 'vat_rate';
+            $purchaseValues[] = $vatRate;
         }
+        if (column_exists($pdo, 'purchases', 'vat_amount')) {
+            $purchaseColumns[] = 'vat_amount';
+            $purchaseValues[] = $vatAmount;
+        }
+        if (table_has_tenant($pdo, 'purchases')) {
+            array_unshift($purchaseColumns, 'tenant_id');
+            array_unshift($purchaseValues, $tenantId);
+        }
+        $headerStmt = $pdo->prepare("INSERT INTO purchases (" . implode(', ', $purchaseColumns) . ") VALUES (" . implode(', ', array_fill(0, count($purchaseColumns), '?')) . ")");
+        $headerStmt->execute($purchaseValues);
 
         $purchaseId = (int) $pdo->lastInsertId();
 
@@ -1407,7 +1494,8 @@ function record_purchase(PDO $pdo, array $payload): array
             'description' => 'إثبات مشتريات ' . $purchaseNumber,
             'created_by' => $createdBy,
         ], [
-            ['account_code' => '1200', 'debit' => $totalAmount, 'credit' => 0, 'description' => 'إثبات المشتريات'],
+            ['account_code' => '1200', 'debit' => $netAmount, 'credit' => 0, 'description' => 'إثبات المشتريات'],
+            ['account_code' => '1400', 'debit' => $vatAmount, 'credit' => 0, 'description' => 'ضريبة القيمة المضافة على المشتريات'],
             ['account_code' => '1000', 'debit' => 0, 'credit' => $cashPaid, 'description' => 'نقداً مدفوع'],
             ['account_code' => '1010', 'debit' => 0, 'credit' => $networkPaid, 'description' => 'شبكة مدفوع'],
             ['account_code' => '2100', 'debit' => 0, 'credit' => $remainingAmount, 'description' => 'ذمة المورد'],
@@ -1438,6 +1526,8 @@ function record_purchase(PDO $pdo, array $payload): array
                 'supplier_id' => $supplierId,
                 'purchase_date' => $purchaseDate,
                 'received_date' => $receivedDate,
+                'vat_rate' => $vatRate,
+                'vat_amount' => $vatAmount,
                 'total_amount' => $totalAmount,
                 'cash_paid' => $cashPaid,
                 'network_paid' => $networkPaid,
@@ -2601,7 +2691,7 @@ function reverse_cash_to_network_transfer(PDO $pdo, int $transferId, string $rea
             $transferSql .= " AND t.tenant_id = ?";
             $transferParams[] = $tenantId;
         }
-        $transferSql .= " FOR UPDATE";
+        $transferSql .= " FOR UPDATE OF t";
         $stmt = $pdo->prepare($transferSql);
         $stmt->execute($transferParams);
         $transfer = $stmt->fetch();
@@ -3612,7 +3702,7 @@ function reverse_expense_transaction(PDO $pdo, int $expenseId, string $reason, i
             $expenseSql .= " AND (ec.id IS NULL OR ec.tenant_id = ?)";
             $expenseParams[] = $tenantId;
         }
-        $expenseSql .= " FOR UPDATE";
+        $expenseSql .= " FOR UPDATE OF e";
         $stmt = $pdo->prepare($expenseSql);
         $stmt->execute($expenseParams);
         $expense = $stmt->fetch();
@@ -3933,10 +4023,12 @@ function void_invoice_transaction(PDO $pdo, int $invoiceId, string $reason, int 
         } else {
             // No original entry found (legacy data): rebuild it from the invoice, net of the discount.
             $legacyDiscount = (float) ($invoice['discount'] ?? 0);
+            $legacyVat = column_exists($pdo, 'invoices', 'vat_amount') ? (float) ($invoice['vat_amount'] ?? 0) : 0.0;
             $discountOnServices = min($legacyDiscount, $serviceRevenue);
             $reversalLines = [
                 ['account_code' => '4000', 'debit' => round($serviceRevenue - $discountOnServices, 2), 'credit' => 0, 'description' => 'إيراد الخدمات'],
                 ['account_code' => '4010', 'debit' => round($productRevenue - ($legacyDiscount - $discountOnServices), 2), 'credit' => 0, 'description' => 'إيراد المنتجات'],
+                ['account_code' => '2300', 'debit' => $legacyVat, 'credit' => 0, 'description' => 'عكس ضريبة القيمة المضافة'],
                 ['account_code' => '1000', 'debit' => 0, 'credit' => (float) $invoice['cash_paid'], 'description' => 'تحصيل نقدي'],
                 ['account_code' => '1010', 'debit' => 0, 'credit' => (float) $invoice['network_paid'], 'description' => 'تحصيل شبكي'],
                 ['account_code' => '1100', 'debit' => 0, 'credit' => (float) $invoice['remaining_credit'], 'description' => 'ذمة العميل'],
