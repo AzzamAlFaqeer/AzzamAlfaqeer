@@ -2932,6 +2932,7 @@ CREATE TABLE fy_t16_2027.institution_settings (
     require_period_closure smallint DEFAULT 1 NOT NULL,
     currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
     currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
+    vat_rate numeric(5,2) DEFAULT 15.00 NOT NULL,
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
     CONSTRAINT chk_fiscal_year_start_month CHECK (((fiscal_year_start_month >= 1) AND (fiscal_year_start_month <= 12))),
     CONSTRAINT chk_institution_settings_backup_frequency CHECK (((backup_frequency)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying])::text[])))
@@ -5331,6 +5332,7 @@ CREATE TABLE fy_t17_2027.institution_settings (
     require_period_closure smallint DEFAULT 1 NOT NULL,
     currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
     currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
+    vat_rate numeric(5,2) DEFAULT 15.00 NOT NULL,
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
     CONSTRAINT chk_fiscal_year_start_month CHECK (((fiscal_year_start_month >= 1) AND (fiscal_year_start_month <= 12))),
     CONSTRAINT chk_institution_settings_backup_frequency CHECK (((backup_frequency)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying])::text[])))
@@ -7730,6 +7732,7 @@ CREATE TABLE fy_t18_2027.institution_settings (
     require_period_closure smallint DEFAULT 1 NOT NULL,
     currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
     currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
+    vat_rate numeric(5,2) DEFAULT 15.00 NOT NULL,
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
     CONSTRAINT chk_fiscal_year_start_month CHECK (((fiscal_year_start_month >= 1) AND (fiscal_year_start_month <= 12))),
     CONSTRAINT chk_institution_settings_backup_frequency CHECK (((backup_frequency)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying])::text[])))
@@ -10129,6 +10132,7 @@ CREATE TABLE fy_t4_2027.institution_settings (
     require_period_closure smallint DEFAULT 1 NOT NULL,
     currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
     currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
+    vat_rate numeric(5,2) DEFAULT 15.00 NOT NULL,
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
     CONSTRAINT chk_fiscal_year_start_month CHECK (((fiscal_year_start_month >= 1) AND (fiscal_year_start_month <= 12))),
     CONSTRAINT chk_institution_settings_backup_frequency CHECK (((backup_frequency)::text = ANY ((ARRAY['daily'::character varying, 'weekly'::character varying, 'monthly'::character varying])::text[])))
@@ -11810,6 +11814,8 @@ CREATE TABLE public.invoices (
     invoice_date timestamp without time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
     subtotal numeric(12,2) DEFAULT 0.00 NOT NULL,
     discount numeric(12,2) DEFAULT 0.00 NOT NULL,
+    vat_rate numeric(5,2) DEFAULT 0.00 NOT NULL,
+    vat_amount numeric(12,2) DEFAULT 0.00 NOT NULL,
     total_amount numeric(12,2) DEFAULT 0.00 NOT NULL,
     cash_paid numeric(12,2) DEFAULT 0.00 NOT NULL,
     network_paid numeric(12,2) DEFAULT 0.00 NOT NULL,
@@ -12708,6 +12714,7 @@ CREATE TABLE public.institution_settings (
     require_employee_for_invoice smallint DEFAULT 0 NOT NULL,
     currency_code character varying(3) DEFAULT 'SAR'::character varying NOT NULL,
     currency_symbol character varying(10) DEFAULT 'ر.س'::character varying NOT NULL,
+    vat_rate numeric(5,2) DEFAULT 15.00 NOT NULL,
     developer_phone character varying(30),
     developer_email character varying(150),
     CONSTRAINT chk_accounting_period_type CHECK (((accounting_period_type)::text = ANY ((ARRAY['monthly'::character varying, 'quarterly'::character varying, 'semi_annually'::character varying, 'annually'::character varying])::text[]))),
@@ -13390,6 +13397,8 @@ CREATE TABLE public.purchases (
     purchase_date date NOT NULL,
     received_date date,
     total_amount numeric(12,2) DEFAULT 0.00 NOT NULL,
+    vat_rate numeric(5,2) DEFAULT 0.00 NOT NULL,
+    vat_amount numeric(12,2) DEFAULT 0.00 NOT NULL,
     cash_paid numeric(12,2) DEFAULT 0.00 NOT NULL,
     network_paid numeric(12,2) DEFAULT 0.00 NOT NULL,
     remaining_amount numeric(12,2) DEFAULT 0.00 NOT NULL,
