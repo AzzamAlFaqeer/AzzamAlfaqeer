@@ -39,7 +39,10 @@ switch ($preset) {
 $tenantId = current_tenant_id();
 
 try {
-    $statsSql = "SELECT COUNT(*) AS total_invoices, COALESCE(SUM(total_amount),0) AS total_revenue, COALESCE(SUM(cash_paid),0) AS total_cash, COALESCE(SUM(network_paid),0) AS total_network, COALESCE(SUM(remaining_credit),0) AS total_credit FROM invoices WHERE COALESCE(is_void, 0) = 0 AND DATE(invoice_date) BETWEEN ? AND ?";
+    $revenueExpr = (function_exists('column_exists') && column_exists($pdo, 'invoices', 'vat_amount'))
+        ? 'SUM(total_amount - COALESCE(vat_amount, 0))'
+        : 'SUM(total_amount)';
+    $statsSql = "SELECT COUNT(*) AS total_invoices, COALESCE({$revenueExpr},0) AS total_revenue, COALESCE(SUM(cash_paid),0) AS total_cash, COALESCE(SUM(network_paid),0) AS total_network, COALESCE(SUM(remaining_credit),0) AS total_credit FROM invoices WHERE COALESCE(is_void, 0) = 0 AND DATE(invoice_date) BETWEEN ? AND ?";
     $statsParams = [$startDate, $endDate];
     if (table_has_tenant($pdo, 'invoices')) { $statsSql .= " AND tenant_id = ?"; $statsParams[] = $tenantId; }
     $statsStmt = $pdo->prepare($statsSql);
