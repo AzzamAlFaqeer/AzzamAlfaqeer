@@ -27,7 +27,21 @@ This repository combines day-to-day shop workflows with financial controls such 
 
 ### Finance & Accounting
 
+#### VAT (ضريبة القيمة المضافة)
+
+- The VAT rate lives in institution settings (`vat_rate`, default 15%) and can be changed per tenant from Settings > Institution.
+- Sales invoices: the discount reduces the taxable base, then VAT is added. `total_amount` is the VAT-inclusive amount the customer owes. The journal credits service/product revenue at the net amount and credits output VAT to account `2300` (ضريبة القيمة المضافة المستحقة, liability).
+- Purchases: item costs are entered before VAT. Input VAT posts to account `1400` (ضريبة القيمة المضافة القابلة للاسترداد, asset) and the supplier is owed the gross amount (`total_amount` = net + VAT). Inventory and weighted-average cost stay at net cost because input VAT is recoverable.
+- Each invoice and purchase stores the applied `vat_rate` and `vat_amount`, and voiding an invoice reverses its original journal entry line by line, including the VAT line.
+- Revenue in the P&L and the daily report is reported net of VAT; VAT accounts appear in the trial balance as balance-sheet accounts.
+- Existing databases: run `php scripts/apply_vat_migration.php` once to add the columns and the two VAT accounts.
+
+#### Inventory and sales
+
+Product lines on a sales invoice book revenue only: they do not decrement stock and post no COGS. Stock is consumed through the separate inventory-issue flow, which posts materials consumption (5000/1200) at weighted-average cost. This is intentional.
+
 - Journal entries and accounting lines
+- Saudi VAT on sales and purchases (15% by default, configurable per tenant)
 - Expense categories and operating expenses
 - Employee advances, penalties, salaries, and commissions
 - Financial periods with opening, closing, and lock management
