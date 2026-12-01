@@ -210,11 +210,17 @@ Error contract: `422` for invalid input, `409` for a business rule (already void
 - `pos_checkout`: `POST` a POS cart (`items` with `service_id`, `qty`, `price`, plus customer, plate, discount, cash and network amounts). It creates the same invoice as `invoices`, and the plate creates or reuses the customer vehicle.
 - `expense_transfers`: cash-to-network transfers. `GET` list, `POST` with `add` (`amount`, `transfer_date`, `received_by_name`, `notes`) or `reverse`.
 - `customer_statement?id=&date_from=&date_to=`: customer, open balance, invoices and payments in the range.
-- `payroll_report?month=YYYY-MM`: one row per employee from posted salary payments. Salary payments themselves are still posted from the PHP payroll module.
+- `payroll_report?month=YYYY-MM`: one row per employee from posted salary payments. 
 
-All the endpoints the React pages call now answer; none returns `501`.
+- `payments`: receipt and payment vouchers (admin only). `GET` returns receipts, payments and selectable accounts; `POST` takes `action` = `add_receipt`, `add_payment`, `reverse_receipt`, `reverse_payment`.
+- `customer_credit`: customers with open balances and their open invoices, optional date range.
+- `employee_adjustments`: advances and penalties (`GET` list, `POST` `add` with `adjustment_type` = `advance` or `penalty`).
+- `payroll?month=`: salary cards per employee (base, commissions, deductions, net) plus the month's payment history. `POST` `pay_salary` or `reverse_salary`.
+- `inventory_issues`: stock issued from the main store to consumption stock (`GET` with products, issues, summary and stats; `POST` `add`).
 
-Code layout: `api/index.php` authenticates and routes; handlers live in `api/handlers/` (`session`, `customers`, `customer_detail`, `invoices`, `purchases`, `expenses`, `reports`, `operations`, `admin`, plus shared helpers in `common.php`). The accounting handlers are pure functions returning a status and body, which `tests/Integration/ApiHandlersTest.php` calls directly against PostgreSQL.
+Still missing from the JSON API, so these React pages show a load error: `users`, `departments`, `fixed_assets`.
+
+Code layout: `api/index.php` authenticates and routes; handlers live in `api/handlers/` (`session`, `customers`, `customer_detail`, `invoices`, `purchases`, `expenses`, `reports`, `operations`, `hr_finance`, `admin`, plus shared helpers in `common.php`). The accounting handlers are pure functions returning a status and body, which `tests/Integration/ApiHandlersTest.php` calls directly against PostgreSQL.
 
 See [API_DOCUMENTATION.md](API_DOCUMENTATION.md) for details.
 
@@ -312,7 +318,7 @@ The suite needs a PostgreSQL database loaded from `config/database.sql` plus the
 - Expand automated test coverage
 - Improve environment bootstrap and deployment automation
 - Add API token or OAuth support for external integrations
-- Post salary payments and advances from the JSON API (payroll is read-only there today)
+- Add the last three React endpoints: `users`, `departments`, `fixed_assets`
 - Add English UI support and richer public documentation
 
 ## Contributing
