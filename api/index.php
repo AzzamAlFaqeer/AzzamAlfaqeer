@@ -36,6 +36,8 @@ require_once __DIR__ . '/handlers/expenses.php';
 require_once __DIR__ . '/handlers/reports.php';
 require_once __DIR__ . '/handlers/operations.php';
 require_once __DIR__ . '/handlers/hr_finance.php';
+require_once __DIR__ . '/handlers/admin_ops.php';
+require_once __DIR__ . '/../includes/fixed_assets.php';
 
 if (!is_logged_in()) {
     http_response_code(401);
@@ -87,6 +89,9 @@ $accountingHandlers = [
     'employee_adjustments' => 'api_employee_adjustments',
     'payroll' => 'api_payroll',
     'inventory_issues' => 'api_inventory_issues',
+    'departments' => 'api_departments',
+    'users' => 'api_users',
+    'fixed_assets' => 'api_fixed_assets',
 ];
 
 try {
