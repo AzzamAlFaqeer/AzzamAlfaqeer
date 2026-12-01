@@ -160,6 +160,8 @@ final class ApiHrFinanceTest extends TestCase
 
         $report = $this->call(fn () => api_payroll_report($pdo, self::T, 'GET', ['month' => $month], []));
         $this->assertSame('2400.00', $this->money($report['body']['data'][0]['net_salary']));
+        $this->assertSame('100.00', $this->money($report['body']['data'][0]['penalties']));
+        $this->assertSame('500.00', $this->money($report['body']['data'][0]['advances']));
 
         $this->assertStatus(200, $this->call(fn () => api_payroll($pdo, self::T, 'POST', [], ['action_type' => 'reverse_salary', 'salary_payment_id' => (int) $history[0]['id'], 'reason' => 'test'])), 'reverse salary');
         $history = $this->call(fn () => api_payroll($pdo, self::T, 'GET', ['month' => $month], []))['body']['data']['history'];
