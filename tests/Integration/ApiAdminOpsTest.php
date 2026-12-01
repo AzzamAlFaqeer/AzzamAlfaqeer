@@ -34,6 +34,8 @@ final class ApiAdminOpsTest extends TestCase
                     ->execute([$tenant, $year, $month, 'Admin period', date('Y-m-01'), date('Y-m-t')]);
                 $pdo->prepare('INSERT INTO institution_settings (tenant_id, shop_name_ar, shop_name_en, vat_rate) VALUES (?, ?, ?, 0)')->execute([$tenant, $slug, $slug]);
             }
+            // The CI seed inserts users with explicit ids, which leaves the id sequence behind.
+            $pdo->exec("SELECT setval(pg_get_serial_sequence('users', 'id'), GREATEST((SELECT COALESCE(MAX(id), 1) FROM users), 1))");
             $pdo->exec("INSERT INTO employees (id, tenant_id, name, phone, salary_type, base_salary) VALUES (10003, 100, 'Admin Employee', '0500010003', 'fixed', 1000)");
             $pdo->exec("INSERT INTO fixed_asset_categories (id, tenant_id, name, useful_life_months, depreciation_method, account_code, accumulated_depreciation_account_code, depreciation_expense_account_code) VALUES (10004, 100, 'Equipment', 60, 'straight_line', '1500', '1200-AD', '5200')");
         }
